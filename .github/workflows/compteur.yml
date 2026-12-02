@@ -1,0 +1,46 @@
+name: Compteur
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/compteur.yml']
+  schedule:
+    - cron: '55 22 * * *'
+permissions:
+  contents: write
+concurrency: compteur
+jobs:
+  compter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Creer les fichiers compteurs si besoin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view compteur >/dev/null 2>&1; then
+            printf '1' > v.txt; printf '1' > i.txt; printf '1' > o.txt
+            gh release create compteur v.txt i.txt o.txt --title "Compteur (ne pas supprimer)" --notes "Fichiers techniques qui comptent les visites, installations et ouvertures de l'appli. Ne pas supprimer." --latest=false
+          fi
+      - name: Relever les chiffres du jour
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/${{ github.repository }}/releases/tags/compteur --jq '[.assets[]|{(.name):.download_count}]|add' > /tmp/now.json
+          python3 - <<'PY'
+          import json,datetime,os
+          now=json.load(open('/tmp/now.json'))
+          p='stats/stats.json'
+          d=json.load(open(p)) if os.path.exists(p) else {'jours':[]}
+          day=(datetime.datetime.utcnow()+datetime.timedelta(hours=1)).strftime('%Y-%m-%d')
+          row={'date':day,'visites':now.get('v.txt',0),'installations':now.get('i.txt',0),'ouvertures':now.get('o.txt',0)}
+          d['jours']=[r for r in d['jours'] if r['date']!=day]+[row]
+          d['maj']=datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')
+          os.makedirs('stats',exist_ok=True)
+          json.dump(d,open(p,'w'),ensure_ascii=False,indent=1)
+          PY
+      - name: Enregistrer
+        run: |
+          git config user.name "miftah-compteur"
+          git config user.email "actions@users.noreply.github.com"
+          git add stats/stats.json
+          git diff --cached --quiet || (git commit -m "Chiffres du jour" && git push)
