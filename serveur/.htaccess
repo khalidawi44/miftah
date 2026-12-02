@@ -1,0 +1,9 @@
+# Bloque l'accès direct à la configuration et au schéma
+<FilesMatch "^(config\.php|config\.example\.php|schema\.sql)$">
+  Require all denied
+</FilesMatch>
+# Transmet l'en-tête Authorization à PHP (certains hébergeurs le suppriment)
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+Options -Indexes
