@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-IlpOWjfNyckGLReu0ch4Xibcq9W3vtcMXFmxD4FE2og='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-XraXI12E+fQ1fk3TbaHG7WnGhtl3i1gOTI7sq4rifpc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miftâh</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -154,13 +154,17 @@ async function sayWords(S,A,txt,slow){try{stopVerses()}catch(e){}SAY.pause();
   const W=txt.trim().split(/\s+/).map(nw),aw=ay.map(w=>nw(w.a));let k=-1;
   for(let i=0;i+W.length<=aw.length&&k<0;i++)if(W.every((x,j)=>aw[i+j]===x))k=i;
   if(k<0)for(let i=0;i<aw.length&&k<0;i++)if(aw[i].includes(W[0])||W[0].includes(aw[i]))k=i;
+  return sayAt(S,A,k,W.length,slow)}
+async function sayAt(S,A,k,n,slow){try{stopVerses()}catch(e){}SAY.pause();const W={length:n};
   const rec=TIMED.has(st.rec)?st.rec:'Husary_Muallim_128kbps';const T=await getT(rec,S);const g=T&&T[A-1];
   SAY.src=`https://everyayah.com/data/${rec}/${pad3(S)}${pad3(A)}.mp3`;SAY.playbackRate=slow?.7:1;
   if(k>=0&&g&&g.length>=2*(k+W.length)){const a0=g[2*k]/1000,a1=g[2*(k+W.length-1)+1]/1000;sayEnd=a1+.08;
     await new Promise(r=>{SAY.onloadedmetadata=r;SAY.load()});SAY.currentTime=Math.max(0,a0-.03)}else sayEnd=0;
   try{await SAY.play()}catch(e){return false}return true}
 const sayBtns=(S,A,txt)=>`<span class="row" style="gap:6px;margin:4px 0"><button class="say" data-say="${S}|${A}|${esc(txt)}" aria-label="Écouter">▶ Écouter</button><button class="say" data-say="${S}|${A}|${esc(txt)}" data-slow="1">Lentement</button></span>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-sayk]');if(!b)return;e.preventDefault();const [S,A,k]=b.dataset.sayk.split('|').map(Number);b.disabled=true;const ok=await sayAt(S,A,k,1,b.dataset.slow);b.disabled=false;if(!ok)b.textContent='Pas de connexion'});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-say]');if(!b)return;e.preventDefault();const [S,A,t]=b.dataset.say.split('|');b.disabled=true;const ok=await sayWords(+S,+A,t,b.dataset.slow);b.disabled=false;if(!ok)b.textContent='Pas de connexion'});
+let OCC=null;async function getOCC(){if(OCC)return OCC;try{return OCC=await (await fetch('occ.json')).json()}catch(e){return null}}
 let NZ=null;async function getNZ(){if(NZ)return NZ;try{return NZ=await (await fetch('nz.json')).json()}catch(e){return null}}
 const nzCard=(e,o)=>{const [S,a,b,t,x,src,nt,h]=e;const nm=SN(S)||('Sourate '+S);return `<details class="card tf"${o?' open':''}><summary><b>${esc(t)}</b><br><span class="mut" style="font-size:13px">${esc(nm)} ${S}:${a}${b>a?'-'+b:''}</span></summary><p>${esc(x)}</p><p class="mut" style="font-size:13px;margin:0">Source : ${esc(src)}<br>Authenticité : ${esc(nt)}</p><div class="row" style="margin-top:8px"><a class="btn" style="text-decoration:none" href="#s-${S}-${a}">Lire les versets</a>${h?`<a class="btn" style="text-decoration:none" href="#h-${h}">Le hadith expliqué</a>`:''}</div></details>`};
 let HI=null;async function getHI(){if(HI)return HI;try{return HI=await (await fetch('h/index.json')).json()}catch(e){return null}}
@@ -582,9 +586,15 @@ reviser(){
     if(pos>=q.length){if(done){st.days=st.days||[];if(!st.days.includes(t)){st.days.push(t);st.days=st.days.slice(-400);save()}}v.innerHTML=`<h2>Séance terminée</h2><p>${done} carte${done>1?'s':''} revue${done>1?'s':''}. Tu comprends maintenant ${pct(cover(known))} des mots du Coran.</p><div class="row"><button class="p" data-go="quiz">Faire un quiz</button><button data-go="accueil">Accueil</button></div>`;return}
     const i=q[pos],w=V[i];
     v.innerHTML=`<div class="row" style="justify-content:space-between"><span class="mut">${pos+1} / ${q.length}${isNew.has(i)?' · nouveau':''}</span><span class="mut">rang ${i+1}</span></div>
-    <div class="card fc"><div class="ar">${esc(w.a)}</div>${/^[^ـ,]+$/.test(w.a)&&trW(w.a)?`<div class="trl">${esc(trW(w.a))}</div>`:''}<div class="mut">${esc(w.p)}${w.r?` · racine <span class="ar" style="font-size:18px">${esc([...w.r].join(' '))}</span>`:''}</div><div id="bk"></div></div>
+    ${trBar()+`<label class="row" style="gap:6px;margin:0 0 8px"><input type="checkbox" id="lsn" ${st.lsn?'checked':''} style="width:20px;height:20px">Mode écoute (entendre avant de voir)</label>`}
+    <div class="card fc"><div id="wv" ${st.lsn?'hidden':''}><div class="ar">${esc(w.a)}</div>${/^[^ـ,]+$/.test(w.a)&&trW(w.a)?`<div class="trl">${esc(trW(w.a))}</div>`:''}<div class="mut">${esc(w.p)}${w.r?` · racine <span class="ar" style="font-size:18px">${esc([...w.r].join(' '))}</span>`:''}</div></div><div id="oc" style="margin-top:10px"></div><div id="bk"></div></div>
     <div class="row" id="ac" style="justify-content:center"><button class="p" id="see">Voir le sens</button></div>`;
-    v.querySelector('#see').onclick=()=>{
+    const lz=v.querySelector('#lsn');if(lz)lz.onchange=e=>{st.lsn=e.target.checked?1:0;save();step()};
+    let oi=0;const drawO=async(auto)=>{const O=await getOCC();const el=v.querySelector('#oc');if(!O||!el||!O[i]||!O[i].length)return;const L=O[i],[S,A,k]=L[oi%L.length];let ww='';try{ww=(await getL(S)).ay[A-1][k].a}catch(e){}
+      el.innerHTML=`<div class="mut" style="font-size:13px">Dans le Coran : ${st.lsn&&!el.dataset.rv?'':`<span class="ar" style="font-size:22px">${esc(ww)}</span> · `}${esc(SN(S))} ${S}:${A}</div><div class="row" style="justify-content:center;gap:6px;margin-top:6px"><button class="say p" data-sayk="${S}|${A}|${k}">▶ Écouter</button><button class="say" data-sayk="${S}|${A}|${k}" data-slow="1">Lentement</button>${L.length>1?'<button class="say" id="oo">Autre verset</button>':''}</div>`;
+      const ob=el.querySelector('#oo');if(ob)ob.onclick=()=>{oi++;drawO(true)};if(auto)sayAt(S,A,k,1).catch(()=>{})};
+    drawO(!!st.lsn);
+    v.querySelector('#see').onclick=()=>{const wv=v.querySelector('#wv');if(wv)wv.hidden=false;const oc=v.querySelector('#oc');if(oc){oc.dataset.rv=1;drawO(false)}
       v.querySelector('#bk').innerHTML=`<div class="fr">${esc(w.fr)}</div><div class="mut">dans ${w.n.toLocaleString('fr-FR')} mots du Coran (${occ(i)})</div>`;
       v.querySelector('#ac').innerHTML='<button id="ko">À revoir</button><button class="p" id="ok">Je savais</button>';
       const fin=good=>{
@@ -606,7 +616,8 @@ quiz(){
     const i=qs[k];const seen=new Set([V[i].fr]);const opts=[i];
     while(opts.length<4){const j=Math.floor(Math.random()*Math.min(N,Math.max(60,pool.length*2)));if(!seen.has(V[j].fr)){seen.add(V[j].fr);opts.push(j)}}
     opts.sort(()=>Math.random()-.5);
-    v.innerHTML=`<span class="mut">Question ${k+1} / ${qs.length} · score ${sc}</span><div class="card fc"><div class="ar">${esc(V[i].a)}</div></div><div class="opts">${opts.map(j=>`<button data-o="${j}">${esc(V[j].fr)}</button>`).join('')}</div>`;
+    v.innerHTML=`<span class="mut">Question ${k+1} / ${qs.length} · score ${sc}</span>${k===0?trBar():''}<div class="card fc"><div class="ar">${esc(V[i].a)}</div>${/^[^ـ,]+$/.test(V[i].a)&&trW(V[i].a)?`<div class="trl">${esc(trW(V[i].a))}</div>`:''}<div id="qoc" style="margin-top:8px"></div></div><div class="opts">${opts.map(j=>`<button data-o="${j}">${esc(V[j].fr)}</button>`).join('')}</div>`;
+    getOCC().then(O=>{const el=v.querySelector('#qoc');if(!O||!el||!O[i]||!O[i][0])return;const [S,A,kk]=O[i][0];el.innerHTML=`<div class="row" style="justify-content:center;gap:6px"><button class="say" data-sayk="${S}|${A}|${kk}">▶ Écouter</button><span class="mut" style="font-size:13px">${esc(SN(S))} ${S}:${A}</span></div>`});
     v.querySelector('.opts').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const j=+b.dataset.o;
       v.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(+x.dataset.o===i)x.classList.add('good')});
       if(j===i)sc++;else{b.classList.add('bad');if(st.c[i]){st.c[i].d=today();st.c[i].b=Math.max(0,st.c[i].b-1);save()}}
