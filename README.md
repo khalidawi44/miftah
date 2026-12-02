@@ -16,3 +16,6 @@ Application web (installable sur iPhone et Android) pour apprendre l'arabe du Co
 
 ## Licence
 Les données dérivées du Quranic Arabic Corpus sont sous licence GNU GPL.
+
+## Sécurité
+Voir [SECURITY.md](SECURITY.md). Site 100 % statique, sans compte ni base de données ; CSP stricte ; polices et bibliothèques hébergées dans le dépôt.

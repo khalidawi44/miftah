@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-0jz8g2hNLpyIY5J03Tz5MwaKLnFrI+S4L9C1ggNIT1A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: https://everyayah.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miftâh</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css"><meta name="referrer" content="no-referrer">
+<meta name="description" content="Miftâh, la clé du Coran : apprends tous les mots du Coran, les 114 sourates mot à mot, la récitation, la prière. Gratuit, sans compte, sans publicité.">
+<meta property="og:type" content="website"><meta property="og:title" content="Miftâh · la clé du Coran"><meta property="og:description" content="Apprends tous les mots du Coran, les 114 sourates mot à mot, la récitation et la prière. Gratuit, sans compte, sans publicité."><meta property="og:image" content="https://khalidawi44.github.io/miftah/og.png"><meta property="og:url" content="https://khalidawi44.github.io/miftah/"><meta name="twitter:card" content="summary_large_image">
 <style>
 /* VOICE: calme, studieux, précis
    IDEA: une page de mushaf, avec ses rosaces de fin de verset
@@ -84,11 +86,11 @@ textarea{font:inherit;font-size:22px;width:100%;min-height:90px;padding:8px 12px
 footer{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13px;color:var(--mut)}
 footer a{color:inherit}
 </style></head><body>
-<header><h1>Miftâh <span class="ar" style="font-weight:400">مفتاح</span> <small style="font-size:13px;font-weight:400;color:#cfd6f5">la clé du Coran</small></h1>
+<header><button id="shr" aria-label="Partager Miftâh" style="float:inline-end;background:none;border:1px solid #ffffff55;color:#fff;min-height:40px;padding:6px 12px;font-size:14px">Partager</button><h1>Miftâh <span class="ar" style="font-weight:400">مفتاح</span> <small style="font-size:13px;font-weight:400;color:#cfd6f5">la clé du Coran</small></h1>
 <nav id="nav"><a href="#accueil">Accueil</a><a href="#sourates">Sourates</a><a href="#reviser">Réviser</a><a href="#quiz">Quiz</a><a href="#mots">Mots</a><a href="#dhikr">Dhikr</a><a href="#priere">Prière</a><a href="#atelier">Atelier</a><a href="#motifs">Motifs</a><a href="#recitation">Récitation</a></nav></header>
 <main id="v"></main>
 <div class="sheet" id="sh" role="dialog" aria-modal="false"></div>
-<footer><p>Fréquences calculées sur le Quranic Arabic Corpus v0.4 (<a href="https://corpus.quran.com">corpus.quran.com</a>, Kais Dukes, licence GNU GPL), version corrigée <a href="https://github.com/mustafa0x/quran-morphology">quran-morphology</a>. Un « mot » = un mot du texte (préfixes et pronoms attachés compris), soit 77 429 mots. Les traductions françaises mot à mot sont indicatives et à confirmer avec un enseignant. Explications : résumés en français du Tafsîr d'Ibn Kathîr (texte arabe et version anglaise abrégée) et du Tafsîr d'as-Sa'dî (texte arabe), d'après le jeu de données <a href="https://github.com/spa5k/tafsir_api">tafsir_api</a>. Ce sont des résumés, pas des traductions intégrales. Sens français des 4 798 mots de base rédigés pour Miftâh, à confirmer avec un enseignant. Audio des récitateurs : <a href="https://everyayah.com">EveryAyah.com</a>, lu en ligne. Code et données : <a href="https://github.com/khalidawi44/miftah">github.com/khalidawi44/miftah</a> (licence GNU GPL pour les données du corpus).</p></footer>
+<footer><p><a href="#infos">Mentions légales, confidentialité et sécurité</a></p><p>Fréquences calculées sur le Quranic Arabic Corpus v0.4 (<a href="https://corpus.quran.com">corpus.quran.com</a>, Kais Dukes, licence GNU GPL), version corrigée <a href="https://github.com/mustafa0x/quran-morphology">quran-morphology</a>. Un « mot » = un mot du texte (préfixes et pronoms attachés compris), soit 77 429 mots. Les traductions françaises mot à mot sont indicatives et à confirmer avec un enseignant. Explications : résumés en français du Tafsîr d'Ibn Kathîr (texte arabe et version anglaise abrégée) et du Tafsîr d'as-Sa'dî (texte arabe), d'après le jeu de données <a href="https://github.com/spa5k/tafsir_api">tafsir_api</a>. Ce sont des résumés, pas des traductions intégrales. Sens français des 4 798 mots de base rédigés pour Miftâh, à confirmer avec un enseignant. Audio des récitateurs : <a href="https://everyayah.com">EveryAyah.com</a>, lu en ligne. Code et données : <a href="https://github.com/khalidawi44/miftah">github.com/khalidawi44/miftah</a> (licence GNU GPL pour les données du corpus).</p></footer>
 <script>const PT=(()=>{const r=Math.PI/180,sin=d=>Math.sin(d*r),cos=d=>Math.cos(d*r),tan=d=>Math.tan(d*r),asin=x=>Math.asin(x)/r,acos=x=>Math.acos(x)/r,atan2=(y,x)=>Math.atan2(y,x)/r,acot=x=>Math.atan(1/x)/r;
 const fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a},fh=a=>fix(a,24);
 const julian=(y,m,d)=>{if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5};
@@ -153,7 +155,7 @@ function due(){const t=today();return Object.keys(st.c).filter(i=>st.c[i].d<=t).
 function newToday(){return st.nd===today()?st.nc:0}
 const tfl=a=>a.map(([w,t])=>`<p><span class="who">${esc(w)}</span> ${esc(t)}</p>`).join('');
 function tilePdf(art,paper,name,pst){(async()=>{pst.textContent='Préparation du PDF...';
-    try{if(!window.jspdf)await new Promise((res,rej)=>{const s2=document.createElement('script');s2.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s2.onload=res;s2.onerror=rej;document.head.appendChild(s2)});
+    try{if(!window.jspdf)await new Promise((res,rej)=>{const s2=document.createElement('script');s2.src='lib/jspdf.umd.min.js';s2.onload=res;s2.onerror=rej;document.head.appendChild(s2)});
       const g=tileGrid(art,paper);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:[g.pw,g.ph]});
       doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Plan d\'assemblage',g.mg+3,g.mg+10);doc.setFont('helvetica','normal');doc.setFontSize(10);
       doc.text(`Taille finale : ${Math.round(art.tw)} x ${Math.round(art.th)} cm. ${g.n} feuilles. Imprimer a 100 %, sans ajustement.`,g.mg+3,g.mg+17);
@@ -214,6 +216,16 @@ const GUIDE=`<div class="card"><h3 style="margin:0 0 6px">Guide : du papier au m
 <li>Sur un mur satiné ou lessivable, teste l'adhérence dans un coin discret.</li>
 <li>Pour la taille : mesure ta calligraphie actuelle au mètre et tape la même largeur dans l'atelier.</li>
 <li>Rince les pinceaux à l'eau tout de suite après (acrylique).</li></ul></details></div>`;
+const APPURL='https://khalidawi44.github.io/miftah/';const DON_URL='';
+async function shareIt(title,text,url){url=url||APPURL;try{if(navigator.share){await navigator.share({title,text,url});return 'ok'}}catch(e){if(e&&e.name==='AbortError')return 'abort'}
+  try{await navigator.clipboard.writeText(text+' '+url);return 'copied'}catch(e){}return 'fail'}
+function shareSheet(){sh.innerHTML=`<h3 style="margin:0 0 6px">Partager Miftâh</h3><p class="mut" style="margin:0 0 10px">Gratuite pour tout le monde, sans compte et sans publicité. Fais scanner ce code ou envoie le lien.</p>
+  <img src="qr.png" alt="QR code vers Miftâh" width="200" height="200" style="display:block;margin:0 auto 10px;background:#fff;padding:8px;border-radius:12px">
+  <p style="text-align:center;font-weight:600;word-break:break-all">${APPURL}</p>
+  <div class="row" style="justify-content:center"><button class="p" id="sgo">Envoyer le lien</button><button id="scp">Copier le lien</button><button data-close>Fermer</button></div><p id="smsg" class="mut" style="text-align:center"></p>`;sh.classList.add('open');
+  const m=sh.querySelector('#smsg');sh.querySelector('#sgo').onclick=async()=>{const r=await shareIt('Miftâh','Miftâh, la clé du Coran : tous les mots du Coran, les 114 sourates mot à mot, la récitation. Gratuit.');m.textContent=r==='copied'?'Lien copié : colle-le dans ton message.':r==='fail'?'Partage impossible ici : copie le lien ci-dessus.':''};
+  sh.querySelector('#scp').onclick=async()=>{try{await navigator.clipboard.writeText(APPURL);m.textContent='Lien copié.'}catch(e){m.textContent='Copie impossible : sélectionne le lien ci-dessus.'}}}
+document.getElementById('shr').onclick=shareSheet;
 const aud=new Audio();
 function unlock(){try{if(!window._ac){window._ac=new (window.AudioContext||window.webkitAudioContext)()}window._ac.resume()}catch(e){}}
 function idb(op,val){return new Promise(res=>{try{const r=indexedDB.open('motsducoran',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onerror=()=>res(null);r.onsuccess=()=>{try{const tx=r.result.transaction('a',op==='put'?'readwrite':'readonly'),o=tx.objectStore('a');const q=op==='put'?o.put(val,'adhan'):o.get('adhan');q.onsuccess=()=>res(op==='put'?true:q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}}}catch(e){res(null)}})}
@@ -243,10 +255,13 @@ accueil(){
   <div class="card pr2"><div><span class="mut">Prochaine prière · ${esc(pr.city||'')}</span><div style="font-size:22px;font-weight:700">${NM[nx]} <span style="color:var(--gold)">${hm(nt)}</span></div></div><button data-go="priere">Horaires</button></div>
   <div class="tiles">${TILES.map(t=>`<button class="tile" data-go="${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${t[3]}</svg><b>${t[1]}</b><span>${esc(t[2])}</span></button>`).join('')}</div>
   <div class="card">${prog}</div>
+  <div class="card cta" style="border-color:var(--line);box-shadow:none"><div><b>Fais connaître Miftâh</b><p class="mut" style="margin:2px 0 0">Gratuite pour tous. Partage le lien ou le QR code.</p></div><button id="hshare">Partager</button></div>
+  ${DON_URL?`<div class="card cta" style="border-color:var(--line);box-shadow:none"><div><b>Soutenir Miftâh</b><p class="mut" style="margin:2px 0 0">L'appli reste gratuite. Un don aide à la faire vivre, sans obligation.</p></div><a class="btn" href="${DON_URL}" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Faire un don</a></div>`:''}
   <details class="card tf"><summary><b>Installer Miftâh sur ton téléphone</b></summary><p class="mut" style="margin:6px 0">Ouvre <a href="https://khalidawi44.github.io/miftah/">khalidawi44.github.io/miftah</a> dans le navigateur. Sur iPhone (Safari) : bouton Partager puis « Sur l'écran d'accueil ». Sur Android (Chrome) : menu ⋮ puis « Installer l'application ». L'icône Miftâh apparaît sur ton écran et la version installée lit les récitateurs en ligne.</p></details>
   <details class="card tf"><summary><b>La méthode et les réglages</b></summary><ol style="margin:8px 0 0;padding-inline-start:20px"><li>Lis la Fâtiha et les sourates courtes mot à mot, celles que tu récites en prière.</li><li>Révise chaque jour les cartes proposées.</li><li>Teste-toi avec le quiz et en masquant le français.</li><li>Repère les racines : un même trio de lettres revient sous plusieurs formes.</li></ol>
   <label for="per" style="display:block;margin-top:10px"><b>Mots nouveaux par jour</b></label><select id="per">${[5,10,15,20,30].map(n=>`<option ${n===st.per?'selected':''}>${n}</option>`).join('')}</select>
   <p class="mut">Ta progression est gardée sur cet appareil, dans ce navigateur.</p><button id="rz">Remettre à zéro</button><span id="rzc"></span></details>`;
+  v.querySelector('#hshare').onclick=shareSheet;
   v.querySelector('#per').onchange=e=>{st.per=+e.target.value;save();views.accueil()};
   v.querySelector('#rz').onclick=()=>{v.querySelector('#rzc').innerHTML=' <button class="p" id="rzok">Confirmer</button>';v.querySelector('#rzok').onclick=()=>{st={c:{},nd:0,nc:0,per:st.per};save();views.accueil()}};
 },
@@ -259,7 +274,7 @@ sourates(){
 async lesson(k){
   v.innerHTML='<p class="mut">Chargement de la sourate...</p>';let l;try{l=await getL(k)}catch(e){v.innerHTML='<p>Impossible de charger cette sourate.</p>';return}
   v.innerHTML=`<button data-go="sourates">‹ Sourates</button><h2>${esc(l.n)} <span class="mut" style="font-size:16px">(${l.s?l.s+". ":""}${esc(l.t)})</span></h2>${l.s?"":`<p class="mut">Formules courantes. Le tashahhud est celui d'Ibn Mas'ûd (rapporté par al-Bukhârî et Muslim) ; d'autres versions existent selon les écoles.</p>`}
-  ${l.tf?`<details class="tf card" open><summary><b>Présentation de la sourate</b></summary>${tfl(l.tf.intro)}</details>`:''}${l.s?`<div class="card"><div class="row"><b>Écouter</b>${recSel()}<button id="pall">Toute la sourate</button><button id="pst2">Stop</button></div><p class="mut" id="pmsg" style="margin:6px 0 0">Touche le numéro d'un verset pour l'écouter. <a href="https://quran.com/${l.s}">Traduction du sens sur quran.com</a></p></div>`:''}
+  ${l.tf?`<details class="tf card" open><summary><b>Présentation de la sourate</b></summary>${tfl(l.tf.intro)}</details>`:''}${l.s?`<div class="row" style="margin:-4px 0 8px"><button id="lshare">Partager cette sourate</button><span id="lsm" class="mut"></span></div>`:''}${l.s?`<div class="card"><div class="row"><b>Écouter</b>${recSel()}<button id="pall">Toute la sourate</button><button id="pst2">Stop</button></div><p class="mut" id="pmsg" style="margin:6px 0 0">Touche le numéro d'un verset pour l'écouter. <a href="https://quran.com/${l.s}">Traduction du sens sur quran.com</a></p></div>`:''}
   ${HAND.has(l.s)||!l.s?'':'<p class="mut">Mot à mot automatique : sens de base de chaque mot, avec la personne et le temps des verbes. Ce n\'est pas une traduction de la phrase.</p>'}
   <div class="row"><button id="hd">Masquer le français</button><button class="p" id="addall">Ajouter tous ses mots aux révisions</button></div><div id="txt">
   ${l.ay.map((a,j)=>`${l.lab&&l.lab[j]?`<h3 style="margin:16px 0 0;font-size:16px">${esc(l.lab[j])}</h3>`:""}<div class="ayah">${a.map((w,m)=>`<div class="w" data-w="${j}.${m}"><span class="ar">${esc(w.a)}</span><small>${esc(w.fr)}</small></div>`).join('')}${l.s?`<button class="num" data-pa="${j+1}" aria-label="Écouter le verset ${j+1}" style="background:none;cursor:pointer;padding:0;min-height:34px">${j+1}</button>`:''}</div>${l.tf?`<details class="tf"><summary>Explication du verset ${j+1}</summary>${tfl(l.tf.v[j])}</details>`:''}`).join('')}</div>`;
@@ -267,7 +282,8 @@ async lesson(k){
   v.querySelector('#hd').onclick=e=>{t.classList.toggle('hide');t.querySelectorAll('.rev').forEach(x=>x.classList.remove('rev'));e.target.textContent=t.classList.contains('hide')?'Afficher le français':'Masquer le français'};
   v.querySelector('#addall').onclick=e=>{let n=0;l.ay.flat().forEach(w=>w.l.forEach(i=>{if(!st.c[i]){addCard(i);n++}}));save();e.target.textContent=n?`${n} mots ajoutés`:'Déjà ajoutés';e.target.className=''};
   const pm=v.querySelector('#pmsg');const hl=a=>{t.querySelectorAll('.ayah').forEach((x,i)=>x.style.background=a&&i===a-1?'light-dark(#fff6d8,#2a2a18)':'')};
-  if(l.s){v.querySelector('#rcs').onchange=e=>{st.rec=e.target.value;save()};v.querySelector('#pall').onclick=()=>playVerses(l.s,1,l.ay.length,1,a=>{hl(a);if(a){const el=t.querySelectorAll('.ayah')[a-1];el&&el.scrollIntoView({block:'center',behavior:'smooth'})}},()=>{pm.textContent=AUERR});v.querySelector('#pst2').onclick=()=>{stopVerses();hl(null)}}
+  if(l.s){v.querySelector('#lshare').onclick=async()=>{const r=await shareIt('Miftâh · '+l.n,'Sourate '+l.n+' ('+l.t+') mot à mot sur Miftâh :',APPURL+'#s-'+l.s);v.querySelector('#lsm').textContent=r==='copied'?'Lien copié.':r==='fail'?'Partage impossible ici.':''};
+    v.querySelector('#rcs').onchange=e=>{st.rec=e.target.value;save()};v.querySelector('#pall').onclick=()=>playVerses(l.s,1,l.ay.length,1,a=>{hl(a);if(a){const el=t.querySelectorAll('.ayah')[a-1];el&&el.scrollIntoView({block:'center',behavior:'smooth'})}},()=>{pm.textContent=AUERR});v.querySelector('#pst2').onclick=()=>{stopVerses();hl(null)}}
   t.onclick=e=>{const pa=e.target.closest('[data-pa]');if(pa){const a=+pa.dataset.pa;playVerses(l.s,a,a,1,hl,()=>{pm.textContent=AUERR});return}
     const el=e.target.closest('.w');if(!el)return;if(t.classList.contains('hide')&&!el.classList.contains('rev')){el.classList.add('rev');return}const [j,m]=el.dataset.w.split('.').map(Number);sheet([...new Set(l.ay[j][m].l)])};
 },
@@ -514,7 +530,7 @@ motifs(){
   <div class="row"><button class="p" id="mpdf">PDF pochoir à taille réelle</button><button id="msvg">Fichier SVG (couleur)</button><span id="mst" class="mut"></span></div>
   ${GUIDE}`;
   const mp=v.querySelector('#mp'),md=v.querySelector('#md2'),mst=v.querySelector('#mst');
-  const draw=()=>{mp.innerHTML=svg('couleur').replace(/width="[\d.]+cm" height="[\d.]+cm"/,'width="100%" height="auto" style="display:block;max-height:420px"');const g=tileGrid({wcm:+M.w,hcm:+M.h},'a4');md.textContent=`${+M.w} × ${+M.h} cm · pochoir sur ${g.n} feuille${g.n>1?'s':''} A4`};
+  const draw=()=>{mp.innerHTML=svg('couleur').replace(/width="[\d.]+cm" height="[\d.]+cm"/,'width="100%" style="display:block;max-height:420px;height:auto"');const g=tileGrid({wcm:+M.w,hcm:+M.h},'a4');md.textContent=`${+M.w} × ${+M.h} cm · pochoir sur ${g.n} feuille${g.n>1?'s':''} A4`};
   const go=()=>{save();draw()};
   v.querySelector('#cu').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;M.k=b.dataset.c;save();views.motifs()};
   v.querySelector('#mm').onchange=e=>{M.mode=e.target.value;if(M.mode==='frise'){M.w=200;M.h=25}else{M.w=60;M.h=60}save();views.motifs()};
@@ -527,6 +543,14 @@ motifs(){
     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace(/stroke-width="0.012"/g,'stroke-width="'+(0.08/(M.mode==='frise'?Hh*0.78:+M.cell)).toFixed(4)+'"'))};
   draw();
 },
+infos(){
+  v.innerHTML=`<h2>Mentions légales, confidentialité et sécurité</h2>
+  <div class="card"><b>Éditeur</b><p style="margin:6px 0">Miftâh est éditée à titre gratuit par Fabrice Doucet, entrepreneur individuel (Advise Alliance group.Inc), Nantes, France. Contact : <a href="mailto:fabrice.doucet44@gmail.com">fabrice.doucet44@gmail.com</a>.</p>
+  <p style="margin:6px 0"><b>Hébergement :</b> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p></div>
+  <div class="card"><b>Confidentialité</b><ul style="margin:6px 0;padding-inline-start:20px"><li>Aucun compte, aucune publicité, aucun traceur, aucune statistique de visite.</li><li>Ta progression, tes réglages et ton fichier d'adhan restent uniquement sur ton appareil (stockage du navigateur). Rien n'est envoyé à l'éditeur.</li><li>Quand tu écoutes un récitateur, ton appareil télécharge l'audio depuis EveryAyah.com, qui voit donc ton adresse IP comme pour toute visite d'un site.</li><li>L'atelier calligraphie charge certaines polices depuis Google Fonts quand tu l'ouvres.</li><li>Pour tout effacer : Accueil, « La méthode et les réglages », « Remettre à zéro », ou efface les données du site dans ton navigateur.</li></ul></div>
+  <div class="card"><b>Sécurité</b><ul style="margin:6px 0;padding-inline-start:20px"><li>Le code est public et lisible par tous, comme celui de la plupart des logiciels libres. Seul l'éditeur peut le modifier : personne d'autre ne peut changer l'application en ligne.</li><li>L'application n'a ni serveur, ni base de données, ni mot de passe : il n'y a pas de données de visiteurs à voler.</li><li>La page n'exécute que son propre code (règles de sécurité du navigateur, CSP).</li><li>Adresse officielle : <a href="https://khalidawi44.github.io/miftah/">khalidawi44.github.io/miftah</a>. Méfie-toi des copies publiées ailleurs, leur texte peut avoir été modifié.</li><li>Signaler un problème : <a href="mailto:fabrice.doucet44@gmail.com">fabrice.doucet44@gmail.com</a>.</li></ul></div>
+  <div class="card"><b>Sources et licences</b><p style="margin:6px 0">Texte coranique et morphologie : Quranic Arabic Corpus v0.4 (Kais Dukes), licence GNU GPL. Le code de Miftâh est publié sous la même licence GNU GPL v3. Explications : résumés du Tafsîr d'Ibn Kathîr et du Tafsîr d'as-Sa'dî. Audio : EveryAyah.com. Polices Amiri et Readex Pro : SIL Open Font License. Sens français des mots : rédigés pour Miftâh, indicatifs, à confirmer avec un enseignant.</p></div>`;
+},
 mots(){
   v.innerHTML=`<h2>Les ${N} mots du Coran</h2><p class="mut">Tous les mots de base du Coran, classés par nombre d'apparitions. Cherche en arabe, en français ou par racine. Point or : en cours, point vert : acquis.</p><input type="search" id="q" placeholder="Chercher en arabe ou en français" aria-label="Chercher"><div class="vl" id="vl"></div>`;
   const vl=v.querySelector('#vl');
@@ -535,7 +559,7 @@ mots(){
   vl.onclick=e=>{const b=e.target.closest('[data-m]');if(b)sheet([+b.dataset.m])};
 }};
 v.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(location.hash==='#'+g.dataset.go)route();else location.hash=g.dataset.go;return}const l=e.target.closest('[data-les]');if(l){sh.classList.remove('open');stopVerses();views.lesson(+l.dataset.les);scrollTo(0,0)}});
-function route(){stopVerses();const h=location.hash.slice(1);const name=views[h]&&h!=='lesson'?h:'accueil';sh.classList.remove('open');document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+name));views[name]();scrollTo(0,0)}
+function route(){stopVerses();const h=location.hash.slice(1);const dm=h.match(/^s-(\d{1,3})$/);if(dm&&+dm[1]>=0&&+dm[1]<=114){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#sourates'));views.lesson(+dm[1]);scrollTo(0,0);return}const name=views[h]&&h!=='lesson'?h:'accueil';sh.classList.remove('open');document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+name));views[name]();scrollTo(0,0)}
 document.getElementById('nav').addEventListener('click',e=>{const l=e.target.closest('a');if(l&&l.getAttribute('href')===location.hash){e.preventDefault();route()}});
 (async()=>{v.innerHTML='<p class="mut">Chargement du Coran...</p>';
   try{const [m,c]=await Promise.all([fetch('main.json').then(r=>r.json()),fetch('cov.json').then(r=>r.json())]);D=m;V=D.vocab;N=V.length;TOT=D.tot;COMB=c}
