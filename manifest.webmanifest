@@ -1,0 +1,17 @@
+{
+  "name": "Miftâh · la clé du Coran",
+  "short_name": "Miftâh",
+  "description": "Apprendre tous les mots du Coran, les 114 sourates mot à mot, récitation, prière, dhikr et calligraphie.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d2a5c",
+  "theme_color": "#1d2a5c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
