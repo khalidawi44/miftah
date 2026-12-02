@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XuE6Phx+PXPTQyRmzGKMghZgODkQ1IITk7vgMaHnysg='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Miftâh · chiffres</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:16px;background:#0b1026;color:#eef}h1{font-size:22px;margin:0 0 4px}.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}.k div{background:#151c3d;border:1px solid #2a3466;border-radius:12px;padding:12px}.k b{display:block;font-size:28px;color:#f6dc8a}.m{color:#aab4dd;font-size:14px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 4px;border-bottom:1px solid #2a3466;text-align:right}th:first-child,td:first-child{text-align:left}</style></head>
+<body><h1>Miftâh : les chiffres</h1><p class="m" id="maj">Chargement…</p>
+<div class="k"><div>Installations<b id="ki">-</b><span class="m">téléphones où l'appli est installée</span></div><div>Visiteurs<b id="kv">-</b><span class="m">appareils qui ont ouvert le lien</span></div><div>Hier<b id="ko">-</b><span class="m">appareils qui ont ouvert l'appli</span></div></div>
+<table><thead><tr><th>Jour</th><th>Appareils actifs</th><th>Nouveaux visiteurs</th><th>Nouvelles installations</th></tr></thead><tbody id="tb"></tbody></table>
+<p class="m">Relevé chaque soir vers 23 h 55 (heure de Paris) par GitHub. Chiffres approchés : un appareil compte une fois comme visiteur, une fois comme installation, et une fois par jour comme actif. Un bloqueur de publicité ou un navigateur effacé peut fausser un peu.</p>
+<script>
+fetch('stats/stats.json?t='+Date.now()).then(r=>r.json()).then(d=>{const j=d.jours||[];const L=j[j.length-1]||{};const f=n=>Number(n||0).toLocaleString('fr-FR');
+document.getElementById('ki').textContent=f(L.installations);document.getElementById('kv').textContent=f(L.visites);
+const rows=j.map((x,i)=>{const p=j[i-1]||{visites:0,installations:0,ouvertures:0};return [x.date,x.ouvertures-p.ouvertures,x.visites-p.visites,x.installations-p.installations]});
+document.getElementById('ko').textContent=rows.length?f(rows[rows.length-1][1]):'-';
+document.getElementById('tb').innerHTML=rows.slice().reverse().map(r=>'<tr><td>'+new Date(r[0]+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+'</td><td>'+f(r[1])+'</td><td>'+f(r[2])+'</td><td>'+f(r[3])+'</td></tr>').join('');
+document.getElementById('maj').textContent='Dernier relevé : '+(d.maj?new Date(d.maj.replace('Z',':00Z')).toLocaleString('fr-FR'):'aucun');}).catch(()=>{document.getElementById('maj').textContent='Pas encore de chiffres.'});
+</script></body></html>
