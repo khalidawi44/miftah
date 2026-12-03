@@ -95,20 +95,29 @@ case 'save': {
 }
 case 'board': {
   limit($pdo, 'board', 120, 3600);
-  $wk = week();
-  $s = $pdo->prepare('SELECT u.pseudo, p.n, COALESCE(g.total, 0) AS t FROM mf_points p JOIN mf_users u ON u.id = p.user_id LEFT JOIN mf_progress g ON g.user_id = p.user_id WHERE p.wk = ? AND p.n > 0 ORDER BY p.n DESC, u.id ASC LIMIT 50');
-  $s->execute([$wk]);
+  $all = ($_GET['scope'] ?? '') === 'all'; $wk = week();
+  if ($all) {
+    $s = $pdo->query('SELECT u.pseudo, g.total AS n, g.total AS t FROM mf_progress g JOIN mf_users u ON u.id = g.user_id WHERE g.total > 0 ORDER BY g.total DESC, u.id ASC LIMIT 100');
+  } else {
+    $s = $pdo->prepare('SELECT u.pseudo, p.n, COALESCE(g.total, 0) AS t FROM mf_points p JOIN mf_users u ON u.id = p.user_id LEFT JOIN mf_progress g ON g.user_id = p.user_id WHERE p.wk = ? AND p.n > 0 ORDER BY p.n DESC, u.id ASC LIMIT 100');
+    $s->execute([$wk]);
+  }
   $top = array_map(fn($r) => [$r['pseudo'], (int)$r['n'], (int)$r['t']], $s->fetchAll());
   $me = null;
   if (!empty($_SERVER['HTTP_AUTHORIZATION']) || !empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
     $u = auth($pdo);
-    $q = $pdo->prepare('SELECT n FROM mf_points WHERE user_id = ? AND wk = ?'); $q->execute([$u['id'], $wk]);
-    $n = (int)($q->fetchColumn() ?: 0);
-    $r = $pdo->prepare('SELECT COUNT(*) FROM mf_points WHERE wk = ? AND n > ?'); $r->execute([$wk, $n]);
+    if ($all) {
+      $q = $pdo->prepare('SELECT total FROM mf_progress WHERE user_id = ?'); $q->execute([$u['id']]); $n = (int)($q->fetchColumn() ?: 0);
+      $r = $pdo->prepare('SELECT COUNT(*) FROM mf_progress WHERE total > ?'); $r->execute([$n]);
+    } else {
+      $q = $pdo->prepare('SELECT n FROM mf_points WHERE user_id = ? AND wk = ?'); $q->execute([$u['id'], $wk]); $n = (int)($q->fetchColumn() ?: 0);
+      $r = $pdo->prepare('SELECT COUNT(*) FROM mf_points WHERE wk = ? AND n > ?'); $r->execute([$wk, $n]);
+    }
     $me = ['pseudo' => $u['pseudo'], 'n' => $n, 'rank' => $n > 0 ? (int)$r->fetchColumn() + 1 : null];
   }
-  $c = $pdo->prepare('SELECT COUNT(*) FROM mf_points WHERE wk = ? AND n > 0'); $c->execute([$wk]);
-  out(['ok' => true, 'week' => $wk, 'count' => (int)$c->fetchColumn(), 'top' => $top, 'me' => $me]);
+  if ($all) { $c = $pdo->query('SELECT COUNT(*) FROM mf_progress WHERE total > 0'); }
+  else { $c = $pdo->prepare('SELECT COUNT(*) FROM mf_points WHERE wk = ? AND n > 0'); $c->execute([$wk]); }
+  out(['ok' => true, 'scope' => $all ? 'all' : 'week', 'week' => $wk, 'count' => (int)$c->fetchColumn(), 'top' => $top, 'me' => $me]);
 }
 case 'logout': {
   $hd = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
