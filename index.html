@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-h19GLv55ALCV1FJjK7szEFFHHJ6q65DAdNOpHVSrH80='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://api.mymemory.translated.net; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-j79a7j6inTWWIWpjgkTdOPQeAsXUAXa1o8cxtsBNZoU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://api.mymemory.translated.net; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miftâh</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -1845,7 +1845,7 @@ callilib(){
   const SOL=[['#000000','Noir'],['#FFFFFF','Blanc'],['#B8860B','Ocre doré'],['#0B6E4F','Vert émeraude'],['#1E7B34','Vert'],['#1B3A6B','Bleu nuit'],['#1C9AA8','Turquoise'],['#7A1F2B','Bordeaux'],['#C0392B','Rouge'],['#B5523B','Terracotta'],['#5B3A1E','Brun'],['#6E6E6E','Gris']];
   const MET={'m-or':['Or brillant',['#7a5a12','#f6dd86','#b8892a','#fff1a8','#9c7419']],'m-orm':['Or mat',['#a8873f','#cdb06a','#b3924c','#c7a85f']],'m-orr':['Or rose',['#a8656e','#f2c6c0','#c48880','#f6d7d2']],'m-ar':['Argent',['#7c7c7c','#f4f4f4','#a5a5a5','#ffffff','#747474']],'m-cu':['Cuivre',['#6e3416','#e9a172','#b3602b','#f3c09a']],'m-br':['Bronze',['#55391a','#c8a063','#86642c','#d9b77a']]};
   const FMT={A5:[148,210],A4:[210,297],A3:[297,420]};
-  st.cl=Object.assign({n:1,f:'A4',p:'#000000',same:1},st.cl||{});st.clc=st.clc||[];const C=st.cl;
+  st.cl=Object.assign({n:1,f:'A4',p:'#000000',same:0},st.cl||{});if(!st.cl.v2){st.cl.same=0;st.cl.v2=1}st.clc=st.clc||[];const C=st.cl;
   const sw=(k,nm,bg)=>`<button class="csw" data-k="${esc(k)}" title="${esc(nm)}" aria-label="${esc(nm)}" style="background:${bg}"></button>`;
   const metBg=k=>`linear-gradient(135deg,${MET[k][1].join(',')})`;
   v.innerHTML=`<h2>Calligraphies à imprimer</h2><p class="mut">150 modèles libres de droits (domaine public, CC0). Choisis un modèle, colorie-le comme tu veux, puis crée le PDF.</p>
@@ -1855,7 +1855,7 @@ callilib(){
    <p class="mut" id="clst" style="font-size:13px;margin:4px 0 0;min-height:18px"></p></div>
   <div class="card" style="margin-top:10px"><b>Couleur choisie : <span id="clcur"></span></b>
    <p class="mut" style="font-size:13px;margin:4px 0 8px">🖌 Pinceau activé : touche une partie du dessin pour la colorier. 🎨 Tout : colorie tout le dessin d'un coup. ↶ annule.</p>
-   <label class="row" style="gap:6px;margin:0 0 8px;font-size:14px"><input type="checkbox" id="clsm" ${C.same?'checked':''} style="width:22px;height:22px"> Colorier aussi toutes les parties qui ont la même couleur</label>
+   <label class="row" style="gap:6px;margin:0 0 8px;font-size:14px"><input type="checkbox" id="clsm" ${C.same?'checked':''} style="width:22px;height:22px"> Colorier d'un coup toutes les parties de la même couleur d'origine (sinon : une seule partie à la fois)</label>
    <div class="row" style="flex-wrap:wrap;gap:6px;align-items:end"><label class="f" style="margin:0;flex:0 0 auto">Couleur perso<input type="color" id="clpk" value="#c9a227" style="width:64px;height:44px;padding:2px"></label><label class="f" style="margin:0;flex:1;min-width:150px">Code (#C9A227 ou 201,162,39)<input id="clhx" placeholder="#C9A227" autocomplete="off"></label><button id="clad">+ Ajouter</button></div>
    <label class="f" style="margin-top:8px">Fond<select id="clfd"><option value="">Aucun (papier blanc)</option><option value="#000000">Noir</option><option value="#1B3A6B">Bleu nuit</option><option value="#0B6E4F">Vert émeraude</option><option value="#7A1F2B">Bordeaux</option><option value="#F3EAD3">Crème</option><option value="cur">La couleur choisie</option></select></label>
    <label class="row" style="gap:6px;margin:8px 0 0;font-size:14px"><input type="checkbox" id="clct" style="width:22px;height:22px"> Contour seulement (traits fins, presque pas d'encre, pour calquer ou faire un pochoir)</label></div>
@@ -1877,13 +1877,35 @@ callilib(){
   function defs(){let d=SV.querySelector('defs#cldefs');if(d)return;const ns='http://www.w3.org/2000/svg',vb=SV.viewBox.baseVal;d=document.createElementNS(ns,'defs');d.id='cldefs';
     for(const k in MET){const lg=document.createElementNS(ns,'linearGradient');lg.id=k;lg.setAttribute('gradientUnits','userSpaceOnUse');lg.setAttribute('x1',vb.x);lg.setAttribute('y1',vb.y);lg.setAttribute('x2',vb.x+vb.width);lg.setAttribute('y2',vb.y+vb.height);
       MET[k][1].forEach((c,i,a)=>{const s=document.createElementNS(ns,'stop');s.setAttribute('offset',(i/(a.length-1)).toFixed(3));s.setAttribute('stop-color',c);lg.appendChild(s)});d.appendChild(lg)}SV.insertBefore(d,SV.firstChild)}
+  // Un seul « path » du fichier contient souvent plusieurs lettres ou signes : on le découpe en morceaux indépendants (les trous des lettres restent avec leur lettre)
+  const NP={m:2,l:2,h:1,v:1,c:6,s:4,q:4,t:2,a:7,z:0};
+  function subpaths(d){const tk=d.match(/[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);if(!tk)return null;let i=0,cx=0,cy=0,sx=0,sy=0,cmd='',out=[],cur=null;
+    while(i<tk.length){const t=tk[i];if(/[a-z]/i.test(t)){cmd=t;i++;if(cmd==='z'||cmd==='Z'){if(cur)cur.push('Z');cx=sx;cy=sy;continue}}else if(!cmd)return null;
+      const lc=cmd.toLowerCase(),n=NP[lc],rel=cmd!==cmd.toUpperCase();if(n===0)return null;const p=tk.slice(i,i+n).map(Number);if(p.length<n||p.some(isNaN))return null;i+=n;
+      if(lc==='m'){const x=rel?cx+p[0]:p[0],y=rel?cy+p[1]:p[1];cur=['M',x,y];out.push(cur);cx=sx=x;cy=sy=y;cmd=rel?'l':'L';continue}
+      if(!cur)return null;cur.push(cmd,...p);
+      if(lc==='h')cx=rel?cx+p[0]:p[0];else if(lc==='v')cy=rel?cy+p[0]:p[0];else{const x=p[n-2],y=p[n-1];cx=rel?cx+x:x;cy=rel?cy+y:y}}
+    return out.map(a=>a.join(' '))}
+  function splitPaths(){const ns='http://www.w3.org/2000/svg';let made=0;
+    for(const el of [...SV.querySelectorAll('path')]){if(el.closest('defs,clipPath,mask,pattern,symbol,marker'))continue;const d=el.getAttribute('d')||'';if((d.match(/[Mm]/g)||[]).length<2)continue;
+      const sp=subpaths(d);if(!sp||sp.length<2||sp.length>4000)continue;
+      const ps=sp.map(s=>{const p=el.cloneNode(false);p.setAttribute('d',s);p.removeAttribute('id');el.parentNode.insertBefore(p,el);return p});
+      const bb=ps.map(p=>{try{const b=p.getBBox();return [b.x,b.y,b.x+b.width,b.y+b.height,b.width*b.height]}catch(e){return [0,0,0,0,0]}});
+      const par=ps.map(()=>-1),inF=(j,x,y)=>{try{if(ps[j].isPointInFill){const pt=SV.createSVGPoint?SV.createSVGPoint():new DOMPoint();pt.x=x;pt.y=y;return ps[j].isPointInFill(pt)}}catch(e){}return true};
+      for(let a=0;a<ps.length;a++){const A=bb[a];let best=-1;const st=sp[a].split(' '),x0=+st[1],y0=+st[2];
+        for(let b=0;b<ps.length;b++){if(a===b)continue;const B=bb[b];if(B[4]<=A[4]||B[0]>A[0]||B[1]>A[1]||B[2]<A[2]||B[3]<A[3])continue;if(best>=0&&bb[best][4]<=B[4])continue;if(inF(b,x0,y0))best=b}par[a]=best}
+      const root=a=>{let k=0;while(par[a]>=0&&k++<50)a=par[a];return a},grp=new Map();ps.forEach((p,a)=>{const r=root(a);if(!grp.has(r))grp.set(r,[]);grp.get(r).push(a)});
+      if(grp.size<2){ps.forEach(p=>p.remove());continue}
+      ps.forEach(p=>p.remove());for(const [r,mem] of grp){const p=el.cloneNode(false);p.removeAttribute('id');p.setAttribute('d',mem.sort((x,y)=>x-y).map(a=>sp[a]).join(' '));el.parentNode.insertBefore(p,el);made++}
+      el.remove()}
+    return made}
   async function get(n){if(raw[n])return raw[n];const t=await (await fetch('bib/c/svg/'+pad(n)+'.svg')).text();raw[n]=t;return t}
   async function load(){if(!IDX)return;const n=C.n;q('#clst').textContent='Chargement du n° '+n+'…';for(const b of g.querySelectorAll('button'))b.classList.toggle('on',+b.dataset.n===n);
     let txt;try{txt=await get(n)}catch(e){q('#clst').textContent='Modèle introuvable (connexion ?).';return}if(n!==C.n)return;
     const d=new DOMParser().parseFromString(txt,'image/svg+xml'),r=d.documentElement;if(r.localName!=='svg'){q('#clst').textContent='Modèle illisible.';return}
     const b=(r.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);if(!(b.length===4&&b[2]>0)){const w=parseFloat(r.getAttribute('width'))||100,hh=parseFloat(r.getAttribute('height'))||100;r.setAttribute('viewBox',`0 0 ${w} ${hh}`)}
     r.removeAttribute('width');r.removeAttribute('height');r.setAttribute('preserveAspectRatio','xMidYMid meet');for(const s of r.querySelectorAll('style'))s.textContent=scopeCss(s.textContent);for(const s of r.querySelectorAll('script,foreignObject'))s.remove();
-    box.innerHTML='';SV=document.importNode(r,true);box.appendChild(SV);defs();setZoom(1);UND=[];
+    box.innerHTML='';SV=document.importNode(r,true);box.appendChild(SV);defs();try{splitPaths()}catch(e){}setZoom(1);UND=[];
     const R=SV.getBoundingClientRect(),VB=SV.viewBox.baseVal,K=Math.min(R.width/VB.width,R.height/VB.height),A=(VB.width*K)*(VB.height*K)||1;SH=[...SV.querySelectorAll('path,rect,polygon,circle,ellipse,polyline,line')].filter(e=>!e.closest('defs,clipPath,mask,pattern,symbol'));
     HASBG=false;for(const e of SH){const cs=getComputedStyle(e);e.dataset.of=cs.fill;e.dataset.os=cs.stroke;const bb=e.getBoundingClientRect();e.dataset.bg=(bb.width*bb.height>=A*.8)?'1':'';if(e.dataset.bg)HASBG=true}
     q('#clst').textContent=`N° ${n}`+(SV.querySelector('image')?' · une partie de ce modèle est une image : elle ne se recolorie pas.':'')+(HASBG?' · fond détecté : « Tout » le retire.':'');ui()}
