@@ -20,6 +20,7 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 ## 4. Technique du dépôt
 - `index.html` contient deux scripts en ligne protégés par la CSP (empreintes sha256) : après toute modification, recalculer les deux empreintes et les remettre dans la balise CSP, sinon l'appli ne démarre plus.
 - Incrémenter la version du cache dans `sw.js` (`miftah-vNN`) à chaque livraison.
+- Tout doit marcher sans connexion : chaque nouveau fichier de données doit être dans `offline.json` (relancer `python3 tools/offline_manifest.py`), aucune ressource indispensable chargée depuis un autre site. Tester en coupant le réseau (Playwright `set_offline`).
 - Vérifier la syntaxe (`node --check`) du script principal avant de pousser.
 - C'est Claude qui commite et pousse sur `main` (Fabrice ne pousse pas).
 
