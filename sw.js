@@ -2,7 +2,7 @@
 // - V : la coquille de l'appli (index.html…), renouvelée à chaque version.
 // - D : les données (Coran, traduction, images, polices…), gardées d'une version à l'autre.
 // - A : l'audio téléchargé pour l'écoute hors ligne.  - U : les dessins envoyés dans « Composer ».
-const V='miftah-v70',D='miftah-data',A='miftah-audio',U='miftah-user';
+const V='miftah-v71',D='miftah-data',A='miftah-audio',U='miftah-user';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-180.png','main.json','cov.json','lib/jspdf.umd.min.js','offline.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^miftah-v\d+$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -19,7 +19,7 @@ async function data(req){
   try{return await get()}catch(e){return new Response('',{status:504,statusText:'Hors ligne'})}}
 // Audio rangé : on le sert avec la prise en charge des plages (Safari en a besoin pour lire)
 async function audio(req){const c=await caches.open(A);const hit=await c.match(req.url);if(!hit)return fetch(req);
-  const b=await hit.blob(),rg=req.headers.get('range'),ty=hit.headers.get('content-type')||'audio/mpeg';
+  if(hit.type==='opaque')return hit;const b=await hit.blob(),rg=req.headers.get('range'),ty=hit.headers.get('content-type')||'audio/mpeg';
   if(!rg)return new Response(b,{status:200,headers:{'Content-Type':ty,'Content-Length':b.size,'Accept-Ranges':'bytes'}});
   const m=/bytes=(\d*)-(\d*)/.exec(rg);let s=m&&m[1]?+m[1]:0,en=m&&m[2]?+m[2]:b.size-1;if(m&&!m[1]&&m[2]){s=Math.max(0,b.size-+m[2]);en=b.size-1}en=Math.min(en,b.size-1);
   if(s>=b.size)return new Response('',{status:416,headers:{'Content-Range':`bytes */${b.size}`}});
