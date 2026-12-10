@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="428.01529"
+   height="238.11627"
+   viewBox="0 0 428.01529 238.11627"
+   sodipodi:docname="x2.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="0.99"
+     inkscape:cx="244.94949"
+     inkscape:cy="151.51515"
+     inkscape:window-width="1920"
+     inkscape:window-height="1011"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g1"
+     showguides="true" />
+  <g
+     inkscape:groupmode="layer"
+     inkscape:label="Layer 1"
+     id="g1"
+     transform="translate(-37.002466,4.411676)">
+    <path
+       style="fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="M 54.096612,211.93501 169.52965,93.456033 196.31902,120.0409 213.49693,102.65849 186.91207,75.664622 252.14724,9.8159509 316.97342,75.664622 289.57055,103.27198 306.54397,120.8589 333.53783,94.274029 449.59874,211.62051"
+       id="path1"
+       sodipodi:nodetypes="ccccccccccc" />
+    <path
+       style="fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="m 70.94567,211.72332 99.19748,-99.45338 27.19836,25.97137 26.17587,-25.35787 16.97342,19.0184 -25.15338,25.56237 37.42332,38.44581 34.76482,-38.03681 -27.40286,-27.81186 19.8364,-16.35992 27.81186,26.58487 27.40286,-28.01636 95.09203,98.9775 v 0"
+       id="path2"
+       sodipodi:nodetypes="cccccccccccccc" />
+    <path
+       style="fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="m 86.487592,211.54038 110.649418,-109.08639 52.76074,54.60122 57.05522,-55.62372 109.37102,110.67098"
+       id="path3"
+       sodipodi:nodetypes="ccccc" />
+    <path
+       style="fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="m 171.16564,132.31084 23.92638,25.56237 84.25358,-82.413087 -26.58486,-28.834356 -28.83436,28.01636 82.61759,84.662573 28.22086,-28.22086"
+       id="path4" />
+    <path
+       style="fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="M 249.48875,66.462168 223.72188,92.842536 205.11247,74.233129 252.96524,29.038855 298.15951,75.051125 280.1636,94.06953 Z"
+       id="path5" />
+    <path
+       style="display:inline;fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="m 252.35174,84.253579 -20.4499,18.404911 19.01841,19.6319 18.8139,-19.22291 z"
+       id="path6" />
+    <path
+       style="fill:none;stroke:#000000;stroke-width:6.80315;stroke-linecap:round;stroke-linejoin:bevel;paint-order:markers fill stroke"
+       d="m 250.71575,140.6953 -17.58692,17.58691 18.81391,20.0409 17.79141,-19.22291 z"
+       id="path7" />
+  </g>
+  <metadata
+     id="metadata7">
+    <rdf:RDF>
+      <cc:License
+         rdf:about="http://creativecommons.org/publicdomain/zero/1.0/">
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#Reproduction" />
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#Distribution" />
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#DerivativeWorks" />
+      </cc:License>
+      <cc:Work
+         rdf:about="">
+        <cc:license
+           rdf:resource="http://creativecommons.org/publicdomain/zero/1.0/" />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+</svg>

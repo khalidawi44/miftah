@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg viewBox="-500 -500 2000 2000" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<g id="Tile">
+		<title>Geometry Tile, by Adam Stanislav</title>
+		<g id="Geometry">
+			<g fill="#51f899">
+				<rect x="-500" y="-500" width="1000" height="1000" fill="#b66200"/>
+				<path d="m0-460 460 460-460 460-460-460z" fill="#b6f700"/>
+				<circle r="250" fill="#51b2d7"/>
+				<g id="C">
+					<circle cx="-375" cy="-375" r="35"/>
+					<circle cx="375" cy="-375" r="35"/>
+					<circle cx="375" cy="375" r="35"/>
+					<circle cx="-375" cy="375" r="35"/>
+				</g>
+			</g>
+			<clipPath id="clipper">
+				<path d="m-500-500h1000l-500 500zm1000 1000h-1000l500-500z"/>
+			</clipPath>
+			<g clip-path="url(#clipper)" fill="#b66200">
+				<rect x="-500" y="-500" width="1000" height="1000" fill="#51f899"/>
+				<path d="m0-460 460 460-460 460-460-460z" fill="#51b2d7"/>
+				<circle r="250" fill="#b6f700"/>
+				<use xlink:href="#C"/>
+			</g>
+		</g>
+		<use xlink:href="#Geometry" transform="matrix(0 1 -1 0 1000 0)"/>
+		<use xlink:href="#Geometry" transform="matrix(0 1 -1 0 0 1000)"/>
+		<use xlink:href="#Geometry" transform="translate(1000 1000)"/>
+	</g>
+</svg>
