@@ -1,0 +1,41 @@
+# Règles de travail sur Miftâh (à appliquer à chaque session)
+
+Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent à toute modification de ce dépôt.
+
+## 1. Livrer complet du premier coup
+- Avant de coder, faire la liste de tout ce qu'un utilisateur attend de ce type d'outil (comme un vrai logiciel : GIMP, Canva, un vrai lecteur audio…) et tout livrer d'un coup. Fabrice ne doit avoir qu'à remonter des bugs, jamais à redemander une fonction évidente.
+- Liste minimale pour tout outil de création ou d'édition : annuler, rétablir, supprimer, origine / tout effacer, sélection, calques (ordre, masquer, verrouiller), zoom − / ×1 / + jusqu'à ×16 au moins, zoom à deux doigts, plein écran avec fermeture, réduire la fenêtre, sauvegarder / rouvrir / supprimer une création, imprimer en A5 / A4 / A3 / mesures perso en mm, choix du sens, taille du dessin en mm, PDF, SVG si possible, pochoir par couleur, morceaux A4 pour les grands formats, couleurs perso (#RRGGBB ou R,V,B), métaux (or, argent, cuivre…), fond, contour.
+- Liste minimale pour un lecteur : lecture / pause, précédent / suivant, barre de progression, modes (enchaîner, répéter un, tout répéter, s'arrêter), favoris, playlists, historique, écran de verrouillage.
+
+## 2. Même configuration partout
+- Toutes les pages de création utilisent la même disposition : fenêtre du dessin accrochée en haut (sticky), onglets d'outils groupés par familles (comme GIMP) sous la fenêtre, panneaux d'outils limités en hauteur pour que le dessin reste toujours visible, barre rapide Annuler / Rétablir / Supprimer.
+- Une nouvelle page de création reprend `libPage`, `compo` ou la barre `viewKit` (ajoutée automatiquement à tout bloc `.pin`). Jamais une disposition différente.
+- Ranger en catégories claires : « À personnaliser » (modifiable) et « Prêt à imprimer » (PDF tout faits), dans chaque univers.
+
+## 3. Vérifier avant de livrer
+- Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
+- Chercher soi-même les bugs logiques avant Fabrice (ex. « Origine » qui ne remet pas tout, un élément qui disparaît, un toucher qui colorie plusieurs parties).
+- Dire honnêtement ce qui n'a pas pu être vérifié (vrai iPhone, son, réseau).
+
+## 4. Technique du dépôt
+- `index.html` contient deux scripts en ligne protégés par la CSP (empreintes sha256) : après toute modification, recalculer les deux empreintes et les remettre dans la balise CSP, sinon l'appli ne démarre plus.
+- Incrémenter la version du cache dans `sw.js` (`miftah-vNN`) à chaque livraison.
+- Vérifier la syntaxe (`node --check`) du script principal avant de pousser.
+- C'est Claude qui commite et pousse sur `main` (Fabrice ne pousse pas).
+
+## 5. Contenu religieux et sources
+- Ne jamais inventer : chaque hadith avec sa source et son degré (sahîh, hasan, faible) vérifiés ; signaler les versions faibles ; distinguer parole du Prophète ﷺ et parole d'un savant.
+- Textes du Coran tirés des données de l'appli ; traduction : Rachid Maach (QuranEnc), sans modification.
+- Sujets discutés (ex. « miracle scientifique ») : présenter les positions sans trancher.
+- Dire « Je ne peux pas confirmer ça » quand une information n'est pas vérifiable.
+
+## 6. Droits et images
+- Uniquement des images libres (CC0 / domaine public) avec la liste des sources ; jamais copier l'œuvre d'un artiste actuel (s'inspirer d'un style ou d'œuvres anciennes du domaine public, oui).
+- Pas de créature vivante sur les fonds d'écran.
+
+## 7. Impression
+- Économie d'encre par défaut (contour, puis noir, fond blanc), la signaler ; couleurs et fonds seulement si choisis.
+- Honnêteté : une imprimante ordinaire n'imprime pas d'or métallique (proposer dorure à chaud sur laser, feuille d'or, peinture).
+
+## 8. Textes de l'interface
+- En français simple, sans tiret long, sans formules d'IA.
