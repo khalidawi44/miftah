@@ -47,6 +47,13 @@ try {
     $pdo->exec('CREATE TABLE IF NOT EXISTS mf_adm (th CHAR(64) PRIMARY KEY, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB');
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '2')");
   }
+  if ($ver < 3) {
+    $cols = array_column($pdo->query('SHOW COLUMNS FROM mf_users')->fetchAll(), 'Field');
+    if (!in_array('title', $cols, true)) $pdo->exec("ALTER TABLE mf_users ADD title VARCHAR(30) NOT NULL DEFAULT ''");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_notes (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NULL, title VARCHAR(80) NOT NULL, body TEXT NOT NULL, link VARCHAR(200) NOT NULL DEFAULT '', created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_push (eh CHAR(64) PRIMARY KEY, ep TEXT NOT NULL, p256dh VARCHAR(140) NOT NULL, auth VARCHAR(60) NOT NULL, user_id INT UNSIGNED NULL, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '3')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = $_GET['a'] ?? '';
@@ -96,6 +103,43 @@ function summ(?string $js): array {
   $rc = array_map('intval', array_keys(is_array($st['rcd'] ?? null) ? $st['rcd'] : []));
   $les = fn(string $p) => count(array_filter(array_keys((array)($st['les'] ?? [])), fn($k) => str_starts_with((string)$k, $p . '-') && (($st['les'][$k]['b'] ?? 0) > 0)));
   return ['lv' => $lv, 'rc' => $rc, 'bd' => count((array)($st['bd'] ?? [])), 'days' => count((array)($st['days'] ?? [])), 'pts' => (int)($st['pt']['t'] ?? 0), 'hr' => count((array)($st['hread'] ?? [])), 'tj' => $les('tj'), 'gr' => $les('gr')];
+}
+// ---------- Notifications push (Web Push, chiffrement RFC 8291, signature VAPID), sans bibliothèque externe
+function b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+function b64ud(string $s): string { return (string)base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)); }
+function ecRaw(array $d): string { return "\x04" . str_pad($d['ec']['x'], 32, "\0", STR_PAD_LEFT) . str_pad($d['ec']['y'], 32, "\0", STR_PAD_LEFT); }
+function vapid(PDO $pdo): array {
+  $v = cfgGet($pdo, 'vapid');
+  if (!$v) { $k = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]); openssl_pkey_export($k, $pem); $v = ['pem' => $pem, 'pub' => b64u(ecRaw(openssl_pkey_get_details($k)))]; cfgSet($pdo, 'vapid', $v); }
+  return $v;
+}
+function derRaw(string $der): string {
+  $o = 2; $lr = ord($der[$o + 1]); $r = substr($der, $o + 2, $lr); $o += 2 + $lr; $ls = ord($der[$o + 1]); $sv = substr($der, $o + 2, $ls);
+  return str_pad(ltrim($r, "\0"), 32, "\0", STR_PAD_LEFT) . str_pad(ltrim($sv, "\0"), 32, "\0", STR_PAD_LEFT);
+}
+function vapidJwt(array $v, string $aud): string {
+  $h = b64u('{"typ":"JWT","alg":"ES256"}'); $c = b64u(json_encode(['aud' => $aud, 'exp' => time() + 12 * 3600, 'sub' => 'https://miftahcoran.fr/']));
+  openssl_sign("$h.$c", $sig, $v['pem'], OPENSSL_ALGO_SHA256); return "$h.$c." . b64u(derRaw($sig));
+}
+function rawPem(string $raw): string { return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode(hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . $raw), 64, "\n") . "-----END PUBLIC KEY-----\n"; }
+function wpEncrypt(string $payload, string $p256dh, string $auth): string {
+  $ua = b64ud($p256dh); $as = b64ud($auth);
+  $loc = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]); $lp = ecRaw(openssl_pkey_get_details($loc));
+  $sh = openssl_pkey_derive(openssl_pkey_get_public(rawPem($ua)), $loc, 32);
+  $ikm = hash_hkdf('sha256', $sh, 32, "WebPush: info\0" . $ua . $lp, $as);
+  $salt = random_bytes(16);
+  $cek = hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\0", $salt);
+  $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\0", $salt);
+  $ct = openssl_encrypt($payload . "\x02", 'aes-128-gcm', $cek, OPENSSL_RAW_DATA, $nonce, $tag);
+  return $salt . pack('N', 4096) . chr(65) . $lp . $ct . $tag;
+}
+const PUSHHOSTS = '~^https://([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|android\.googleapis\.com)/~i';
+function pushOne(array $v, array $sub, string $payload): int {
+  $u = parse_url($sub['ep']); $aud = $u['scheme'] . '://' . $u['host'];
+  $ch = curl_init($sub['ep']);
+  curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => wpEncrypt($payload, $sub['p256dh'], $sub['auth']), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: normal', 'Authorization: vapid t=' . vapidJwt($v, $aud) . ', k=' . $v['pub']]]);
+  curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); return $code;
 }
 const CATS = ['idee' => 'Idée', 'bug' => 'Problème', 'question' => 'Question', 'doua' => 'Demande de doua', 'autre' => 'Autre'];
 // Avatars mérités : condition vérifiée sur la progression enregistrée
@@ -149,10 +193,10 @@ case 'me': {
   $u = auth($pdo);
   $pdo->prepare('UPDATE mf_users SET seen = NOW() WHERE id = ?')->execute([$u['id']]);
   $pdo->prepare('INSERT IGNORE INTO mf_days (user_id, d) VALUES (?, CURDATE())')->execute([$u['id']]);
-  $av = $pdo->prepare('SELECT av FROM mf_users WHERE id = ?'); $av->execute([$u['id']]);
+  $av = $pdo->prepare('SELECT av, title FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
   $s = $pdo->prepare('SELECT state, updated FROM mf_progress WHERE user_id = ?'); $s->execute([$u['id']]);
   $r = $s->fetch();
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$av->fetchColumn(), 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
 }
 case 'save': {
   limit($pdo, 'save', 120, 3600);
@@ -172,12 +216,12 @@ case 'board': {
   limit($pdo, 'board', 120, 3600);
   $all = ($_GET['scope'] ?? '') === 'all'; $wk = week();
   if ($all) {
-    $s = $pdo->query('SELECT u.pseudo, u.av, g.total AS n, g.total AS t FROM mf_progress g JOIN mf_users u ON u.id = g.user_id WHERE g.total > 0 AND u.hidden = 0 ORDER BY g.total DESC, u.id ASC LIMIT 100');
+    $s = $pdo->query('SELECT u.pseudo, u.av, u.title, g.total AS n, g.total AS t FROM mf_progress g JOIN mf_users u ON u.id = g.user_id WHERE g.total > 0 AND u.hidden = 0 ORDER BY g.total DESC, u.id ASC LIMIT 100');
   } else {
-    $s = $pdo->prepare('SELECT u.pseudo, u.av, p.n, COALESCE(g.total, 0) AS t FROM mf_points p JOIN mf_users u ON u.id = p.user_id LEFT JOIN mf_progress g ON g.user_id = p.user_id WHERE p.wk = ? AND p.n > 0 AND u.hidden = 0 ORDER BY p.n DESC, u.id ASC LIMIT 100');
+    $s = $pdo->prepare('SELECT u.pseudo, u.av, u.title, p.n, COALESCE(g.total, 0) AS t FROM mf_points p JOIN mf_users u ON u.id = p.user_id LEFT JOIN mf_progress g ON g.user_id = p.user_id WHERE p.wk = ? AND p.n > 0 AND u.hidden = 0 ORDER BY p.n DESC, u.id ASC LIMIT 100');
     $s->execute([$wk]);
   }
-  $top = array_map(fn($r) => [$r['pseudo'], (int)$r['n'], (int)$r['t'], (string)$r['av']], $s->fetchAll());
+  $top = array_map(fn($r) => [$r['pseudo'], (int)$r['n'], (int)$r['t'], (string)$r['av'], (string)$r['title']], $s->fetchAll());
   $me = null;
   if (!empty($_SERVER['HTTP_AUTHORIZATION']) || !empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
     $u = auth($pdo);
@@ -229,6 +273,25 @@ case 'msg': {
   $body = trim((string)($in['body'] ?? '')); $len = mb_strlen($body);
   if ($len < 5) fail('Ton message est trop court'); if ($len > 2000) fail('Ton message est trop long (2000 caractères au plus)');
   $pdo->prepare('INSERT INTO mf_messages (user_id, pseudo, cat, body) VALUES (?, ?, ?, ?)')->execute([$u['id'] ?? null, $u['pseudo'] ?? '', $cat, $body]);
+  out(['ok' => true]);
+}
+case 'notes': {
+  $u = optUser($pdo); $since = max(0, (int)($_GET['since'] ?? 0));
+  $s = $pdo->prepare('SELECT id, title, body, link, created, user_id IS NOT NULL AS perso FROM mf_notes WHERE id > ? AND (user_id IS NULL OR user_id = ?) ORDER BY id DESC LIMIT 30'); $s->execute([$since, $u['id'] ?? 0]);
+  out(['ok' => true, 'notes' => $s->fetchAll()]);
+}
+case 'push_key': {
+  out(['ok' => true, 'key' => vapid($pdo)['pub']]);
+}
+case 'push_sub': {
+  limit($pdo, 'psub', 30, 3600);
+  $u = optUser($pdo); $sb = (array)($in['sub'] ?? []); $ep = (string)($sb['endpoint'] ?? '');
+  if (!preg_match(PUSHHOSTS, $ep) || strlen($ep) > 1000) fail('Adresse de notification refusée');
+  $eh = hash('sha256', $ep);
+  if (!empty($in['off'])) { $pdo->prepare('DELETE FROM mf_push WHERE eh = ?')->execute([$eh]); out(['ok' => true]); }
+  $k = (array)($sb['keys'] ?? []); $p = (string)($k['p256dh'] ?? ''); $au = (string)($k['auth'] ?? '');
+  if (strlen(b64ud($p)) !== 65 || strlen(b64ud($au)) !== 16) fail('Clés de notification invalides');
+  $pdo->prepare('INSERT INTO mf_push (eh, ep, p256dh, auth, user_id) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth), user_id = COALESCE(VALUES(user_id), user_id)')->execute([$eh, $ep, $p, $au, $u['id'] ?? null]);
   out(['ok' => true]);
 }
 case 'inbox': {
@@ -292,7 +355,7 @@ case 'adm_stats': {
     foreach ($x['rc'] as $su) $rcC[$su] = ($rcC[$su] ?? 0) + 1;
   }
   ksort($lvC); arsort($rcC);
-  $top = $pdo->prepare('SELECT u.id, u.pseudo, u.av, p.n FROM mf_points p JOIN mf_users u ON u.id = p.user_id WHERE p.wk = ? AND p.n > 0 ORDER BY p.n DESC LIMIT 10'); $top->execute([week()]);
+  $top = $pdo->prepare('SELECT u.id, u.pseudo, u.av, u.title, p.n FROM mf_points p JOIN mf_users u ON u.id = p.user_id WHERE p.wk = ? AND p.n > 0 ORDER BY p.n DESC LIMIT 10'); $top->execute([week()]);
   out(['ok' => true, 'k' => $k, 'days' => $days, 'dip' => ['users' => $withDip, 'levels' => $lvC], 'rec' => ['users' => $withRc, 'total' => $rcTot, 'hafiz' => $hafiz, 'top' => array_slice($rcC, 0, 10, true)], 'week' => week(), 'top' => $top->fetchAll()]);
 }
 case 'adm_users': {
@@ -301,7 +364,7 @@ case 'adm_users': {
   $ord = ['recent' => 'u.id DESC', 'seen' => 'u.seen IS NULL, u.seen DESC', 'points' => 'total DESC', 'week' => 'wk DESC', 'pseudo' => 'u.pseudo_n ASC'][$sort] ?? 'u.id DESC';
   $where = $q !== '' ? 'WHERE u.pseudo_n LIKE ?' : ''; $args = $q !== '' ? ['%' . norm($q) . '%'] : [];
   $c = $pdo->prepare("SELECT COUNT(*) FROM mf_users u $where"); $c->execute($args);
-  $s = $pdo->prepare("SELECT u.id, u.pseudo, u.av, u.hidden, u.created, u.seen, COALESCE(g.total, 0) total, COALESCE(p.n, 0) wk, g.state FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id LEFT JOIN mf_points p ON p.user_id = u.id AND p.wk = '" . week() . "' $where ORDER BY $ord LIMIT 50 OFFSET " . ($page * 50));
+  $s = $pdo->prepare("SELECT u.id, u.pseudo, u.av, u.title, u.hidden, u.created, u.seen, COALESCE(g.total, 0) total, COALESCE(p.n, 0) wk, g.state FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id LEFT JOIN mf_points p ON p.user_id = u.id AND p.wk = '" . week() . "' $where ORDER BY $ord LIMIT 50 OFFSET " . ($page * 50));
   $s->execute($args);
   $rows = array_map(function ($r) { $x = summ($r['state']); unset($r['state']); $r['lv'] = count($x['lv']); $r['rc'] = count($x['rc']); $r['bd'] = $x['bd']; $r['days'] = $x['days']; return $r; }, $s->fetchAll());
   out(['ok' => true, 'count' => (int)$c->fetchColumn(), 'rows' => $rows]);
@@ -309,7 +372,7 @@ case 'adm_users': {
 case 'adm_user': {
   admAuth($pdo);
   $id = (int)($_GET['id'] ?? $in['id'] ?? 0);
-  $s = $pdo->prepare('SELECT u.id, u.pseudo, u.av, u.hidden, u.created, u.seen, g.total, g.state, g.updated FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id WHERE u.id = ?'); $s->execute([$id]);
+  $s = $pdo->prepare('SELECT u.id, u.pseudo, u.av, u.title, u.hidden, u.created, u.seen, g.total, g.state, g.updated FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id WHERE u.id = ?'); $s->execute([$id]);
   $u = $s->fetch(); if (!$u) fail('Utilisateur introuvable', 404);
   $op = (string)($in['op'] ?? '');
   if ($op === 'hide' || $op === 'show') { $pdo->prepare('UPDATE mf_users SET hidden = ? WHERE id = ?')->execute([$op === 'hide' ? 1 : 0, $id]); out(['ok' => true]); }
@@ -318,6 +381,7 @@ case 'adm_user': {
     try { $pdo->prepare('UPDATE mf_users SET pseudo = ?, pseudo_n = ? WHERE id = ?')->execute([$p, norm($p), $id]); } catch (PDOException $e) { fail('Ce pseudo est déjà pris'); }
     out(['ok' => true]);
   }
+  if ($op === 'title') { $t = mb_substr(trim((string)($in['title'] ?? '')), 0, 30); $pdo->prepare('UPDATE mf_users SET title = ? WHERE id = ?')->execute([$t, $id]); out(['ok' => true]); }
   if ($op === 'newcode') {
     $alpha = 'abcdefghjkmnpqrstuvwxyz23456789'; $code = ''; for ($i = 0; $i < 10; $i++) $code .= $alpha[random_int(0, strlen($alpha) - 1)];
     $pdo->prepare('UPDATE mf_users SET code_hash = ? WHERE id = ?')->execute([password_hash($code, PASSWORD_DEFAULT), $id]);
@@ -329,7 +393,9 @@ case 'adm_user': {
     $pdo->prepare('DELETE FROM mf_days WHERE user_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM mf_users WHERE id = ?')->execute([$id]); out(['ok' => true]);
   }
-  $x = summ($u['state']); unset($u['state']);
+  $x = summ($u['state']); $stj = $u['state'] ? json_decode($u['state'], true) : []; unset($u['state']);
+  $x['pref'] = $stj['pref'] ?? null; $x['words'] = is_array($stj['c'] ?? null) ? count(array_filter($stj['c'], fn($c) => is_array($c) && ($c['b'] ?? 0) >= 2)) : 0; $x['streakDays'] = count((array)($stj['days'] ?? []));
+  $pc = $pdo->prepare('SELECT COUNT(*) FROM mf_push WHERE user_id = ?'); $pc->execute([$id]); $x['push'] = (int)$pc->fetchColumn();
   $d = $pdo->prepare('SELECT d FROM mf_days WHERE user_id = ? AND d >= (CURDATE() - INTERVAL 89 DAY) ORDER BY d'); $d->execute([$id]);
   $w = $pdo->prepare('SELECT wk, n FROM mf_points WHERE user_id = ? ORDER BY wk DESC LIMIT 12'); $w->execute([$id]);
   $m = $pdo->prepare('SELECT id, cat, body, created, status, reply FROM mf_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20'); $m->execute([$id]);
@@ -354,6 +420,30 @@ case 'adm_msg': {
   }
   if (in_array($op, ['new', 'read', 'done'], true)) { $pdo->prepare('UPDATE mf_messages SET status = ? WHERE id = ?')->execute([$op, $id]); out(['ok' => true]); }
   fail('Action inconnue');
+}
+case 'adm_send': {
+  admAuth($pdo); @set_time_limit(120);
+  $t = mb_substr(trim((string)($in['title'] ?? '')), 0, 80); $b = mb_substr(trim((string)($in['body'] ?? '')), 0, 1000); $l = mb_substr(trim((string)($in['link'] ?? '')), 0, 200);
+  if ($t === '' || $b === '') fail('Titre et message obligatoires');
+  if ($l !== '' && !preg_match('~^(#[\w-]{1,40}|https://[^\s<>"]{3,190})$~u', $l)) fail('Lien : une page de l\'appli (#reciter) ou une adresse https://');
+  $to = $in['to'] ?? 'all'; $uid = $to === 'all' ? null : (int)$to;
+  if ($uid !== null) { $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE id = ?'); $c->execute([$uid]); if (!$c->fetchColumn()) fail('Utilisateur introuvable'); }
+  $res = ['note' => 0, 'sent' => 0, 'failed' => 0, 'removed' => 0, 'subs' => 0];
+  if (!empty($in['note'])) { $pdo->prepare('INSERT INTO mf_notes (user_id, title, body, link) VALUES (?, ?, ?, ?)')->execute([$uid, $t, $b, $l]); $res['note'] = (int)$pdo->lastInsertId(); }
+  if (!empty($in['push'])) {
+    $v = vapid($pdo); $q = $uid === null ? $pdo->query('SELECT eh, ep, p256dh, auth FROM mf_push') : $pdo->prepare('SELECT eh, ep, p256dh, auth FROM mf_push WHERE user_id = ?');
+    if ($uid !== null) $q->execute([$uid]);
+    $payload = json_encode(['title' => $t, 'body' => $b, 'url' => $l !== '' ? ($l[0] === '#' ? './' . $l : $l) : './', 'tag' => 'n' . $res['note']], JSON_UNESCAPED_UNICODE);
+    foreach ($q->fetchAll() as $sub) { $res['subs']++; $code = pushOne($v, $sub, $payload);
+      if ($code >= 200 && $code < 300) $res['sent']++; else { $res['failed']++; if ($code === 404 || $code === 410) { $pdo->prepare('DELETE FROM mf_push WHERE eh = ?')->execute([$sub['eh']]); $res['removed']++; } } }
+  }
+  out(['ok' => true] + $res);
+}
+case 'adm_notes': {
+  admAuth($pdo);
+  if (!empty($in['del'])) { $pdo->prepare('DELETE FROM mf_notes WHERE id = ?')->execute([(int)$in['del']]); out(['ok' => true]); }
+  $s = $pdo->query('SELECT n.id, n.title, n.body, n.link, n.created, n.user_id, u.pseudo FROM mf_notes n LEFT JOIN mf_users u ON u.id = n.user_id ORDER BY n.id DESC LIMIT 100');
+  out(['ok' => true, 'notes' => $s->fetchAll(), 'subs' => (int)$pdo->query('SELECT COUNT(*) FROM mf_push')->fetchColumn(), 'subsUsers' => (int)$pdo->query('SELECT COUNT(DISTINCT user_id) FROM mf_push WHERE user_id IS NOT NULL')->fetchColumn()]);
 }
 case 'adm_cfg': {
   admAuth($pdo);

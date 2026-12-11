@@ -2,7 +2,7 @@
 // - V : la coquille de l'appli (index.html…), renouvelée à chaque version.
 // - D : les données (Coran, traduction, images, polices…), gardées d'une version à l'autre.
 // - A : l'audio téléchargé pour l'écoute hors ligne.  - U : les dessins envoyés dans « Composer ».
-const V='miftah-v94',D='miftah-data',A='miftah-audio',U='miftah-user';
+const V='miftah-v95',D='miftah-data',A='miftah-audio',U='miftah-user';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-180.png','logo.svg','main.json','cov.json','lib/jspdf.umd.min.js','offline.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.open(D).then(c=>Promise.all(['icon-192.png','icon-180.png','icon-512.png','icon-maskable-512.png','favicon.ico','og.png','qr.png'].map(u=>c.delete(new URL(u,self.registration.scope).href,{ignoreSearch:true})))).catch(()=>{}).then(()=>caches.keys()).then(k=>Promise.all(k.filter(x=>/^miftah-v\d+$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -35,3 +35,8 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')retu
     e.respondWith(data(req));return}
   if(FONT.test(u.origin)){e.respondWith(data(req));return}
   if(AUDIO.test(u.origin)){e.respondWith(audio(req));return}});
+// Notifications envoyées par l'équipe de Miftâh
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'Miftâh',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'miftah',data:{url:d.url||'./'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(L=>{for(const c of L){if(c.url.startsWith(self.registration.scope)&&!c.url.includes('/admin/')&&'focus' in c){c.navigate&&c.navigate(u).catch(()=>{});return c.focus()}}return clients.openWindow(u)}))});
