@@ -1,5 +1,5 @@
 <?php
-// Miftâh : API des comptes (pseudo + code secret), sauvegarde de la progression, classement de la semaine.
+// Miftâh : API des comptes (nom d'utilisateur + mot de passe), sauvegarde de la progression, classement de la semaine.
 declare(strict_types=1);
 // Le fichier de configuration est cherché d'abord hors du dossier public (plus sûr), puis à côté de ce fichier.
 $cfgOut = dirname(__DIR__, 2) . '/miftah-config.php';
@@ -103,24 +103,37 @@ switch ($a) {
 case 'register': {
   limit($pdo, 'reg', 10, 3600);
   $p = trim((string)($in['pseudo'] ?? ''));
-  if (!preg_match('/^[\p{L}\p{N}_ .\-]{3,20}$/u', $p)) fail('Pseudo : 3 à 20 lettres, chiffres, espace, point, tiret');
+  if (!preg_match('/^[\p{L}\p{N}_ .\-]{3,20}$/u', $p)) fail('Nom d\'utilisateur : 3 à 20 lettres, chiffres, espace, point, tiret');
   $n = norm($p);
-  foreach (BAD as $b) if (str_contains($n, $b)) fail('Ce pseudo n\'est pas accepté');
-  $alpha = 'abcdefghjkmnpqrstuvwxyz23456789'; $code = '';
-  for ($i = 0; $i < 12; $i++) $code .= $alpha[random_int(0, strlen($alpha) - 1)];
+  foreach (BAD as $b) if (str_contains($n, $b)) fail('Ce nom d\'utilisateur n\'est pas accepté');
+  $pw = (string)($in['pass'] ?? '');
+  if (mb_strlen($pw) < 8) fail('Mot de passe : 8 caractères au moins');
+  if (mb_strlen($pw) > 200) fail('Mot de passe trop long');
   try {
-    $pdo->prepare('INSERT INTO mf_users (pseudo, pseudo_n, code_hash) VALUES (?, ?, ?)')->execute([$p, $n, password_hash($code, PASSWORD_DEFAULT)]);
-  } catch (PDOException $e) { fail('Ce pseudo est déjà pris'); }
+    $pdo->prepare('INSERT INTO mf_users (pseudo, pseudo_n, code_hash) VALUES (?, ?, ?)')->execute([$p, $n, password_hash($pw, PASSWORD_DEFAULT)]);
+  } catch (PDOException $e) { fail('Ce nom d\'utilisateur est déjà pris'); }
   $uid = (int)$pdo->lastInsertId();
-  out(['ok' => true, 'pseudo' => $p, 'code' => $code, 'token' => newToken($pdo, $uid)]);
+  out(['ok' => true, 'pseudo' => $p, 'token' => newToken($pdo, $uid)]);
 }
 case 'login': {
   limit($pdo, 'login', 10, 900);
-  $n = norm((string)($in['pseudo'] ?? '')); $code = strtolower(preg_replace('/[^a-z0-9]/i', '', (string)($in['code'] ?? '')));
+  $n = norm((string)($in['pseudo'] ?? ''));
+  $pw = (string)($in['pass'] ?? $in['code'] ?? '');
   $s = $pdo->prepare('SELECT id, pseudo, code_hash FROM mf_users WHERE pseudo_n = ?'); $s->execute([$n]);
   $u = $s->fetch();
-  if (!$u || !password_verify($code, $u['code_hash'])) fail('Pseudo ou code incorrect', 403);
+  // Les premiers comptes avaient un code de 12 caractères : on l'accepte aussi sans majuscules ni espaces
+  $ok = $u && (password_verify($pw, $u['code_hash']) || password_verify(strtolower(preg_replace('/[^a-z0-9]/i', '', $pw)), $u['code_hash']));
+  if (!$ok) fail('Nom d\'utilisateur ou mot de passe incorrect', 403);
   out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
+}
+case 'pass': {
+  limit($pdo, 'upass', 10, 3600);
+  $u = auth($pdo);
+  $s = $pdo->prepare('SELECT code_hash FROM mf_users WHERE id = ?'); $s->execute([$u['id']]);
+  if (!password_verify((string)($in['old'] ?? ''), (string)$s->fetchColumn())) fail('Mot de passe actuel incorrect', 403);
+  $np = (string)($in['new'] ?? ''); if (mb_strlen($np) < 8) fail('Nouveau mot de passe : 8 caractères au moins');
+  $pdo->prepare('UPDATE mf_users SET code_hash = ? WHERE id = ?')->execute([password_hash($np, PASSWORD_DEFAULT), $u['id']]);
+  out(['ok' => true]);
 }
 case 'me': {
   $u = auth($pdo);
@@ -292,7 +305,7 @@ case 'adm_user': {
     out(['ok' => true]);
   }
   if ($op === 'newcode') {
-    $alpha = 'abcdefghjkmnpqrstuvwxyz23456789'; $code = ''; for ($i = 0; $i < 12; $i++) $code .= $alpha[random_int(0, strlen($alpha) - 1)];
+    $alpha = 'abcdefghjkmnpqrstuvwxyz23456789'; $code = ''; for ($i = 0; $i < 10; $i++) $code .= $alpha[random_int(0, strlen($alpha) - 1)];
     $pdo->prepare('UPDATE mf_users SET code_hash = ? WHERE id = ?')->execute([password_hash($code, PASSWORD_DEFAULT), $id]);
     $pdo->prepare('DELETE FROM mf_sessions WHERE user_id = ?')->execute([$id]);
     out(['ok' => true, 'code' => $code]);

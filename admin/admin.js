@@ -116,14 +116,14 @@ async function user(id){const d=document.createElement('div');d.className='drawe
    ${j.msgs.length?`<div class="card" style="margin-top:12px"><h3>Ses messages</h3>${j.msgs.map(x=>`<div class="msg"><div class="h"><span class="tag ${(CATS[x.cat]||['',''])[1]}">${esc((CATS[x.cat]||['Message'])[0])}</span>${dth(x.created)}</div><div class="b">${esc(x.body)}</div>${x.reply?`<div class="rep">${esc(x.reply)}</div>`:''}</div>`).join('')}</div>`:''}
    <div class="card" style="margin-top:12px"><h3>Actions</h3><div class="row">
     <button class="btn" data-op="${+u.hidden?'show':'hide'}">${+u.hidden?'👁 Réafficher dans le classement':'🙈 Masquer du classement'}</button>
-    <button class="btn" data-op="rename">✏️ Renommer</button><button class="btn" data-op="newcode">🔑 Nouveau code secret</button><button class="btn d" data-op="delete">🗑 Supprimer le compte</button></div><p id="dres" class="mut" style="margin:10px 0 0"></p></div>`;
+    <button class="btn" data-op="rename">✏️ Renommer</button><button class="btn" data-op="newcode">🔑 Mot de passe provisoire</button><button class="btn d" data-op="delete">🗑 Supprimer le compte</button></div><p id="dres" class="mut" style="margin:10px 0 0"></p></div>`;
   $('#dx',d).onclick=close;
   $$('[data-op]',P).forEach(b=>b.onclick=async()=>{const op=b.dataset.op,body={id,op};
     if(op==='rename'){const p=prompt('Nouveau pseudo pour '+u.pseudo,u.pseudo);if(!p||p===u.pseudo)return;body.pseudo=p}
-    if(op==='newcode'&&!confirm('Créer un nouveau code secret pour '+u.pseudo+' ? L\'ancien ne marchera plus et ses appareils seront déconnectés.'))return;
+    if(op==='newcode'&&!confirm('Donner un mot de passe provisoire à '+u.pseudo+' ? L\'ancien ne marchera plus et ses appareils seront déconnectés. Il pourra le changer dans Mon espace.'))return;
     if(op==='delete'&&!confirm('Supprimer définitivement le compte '+u.pseudo+' ? Sa progression en ligne et son classement seront effacés.'))return;
     const r=await api('adm_user',body);if(!r.ok){toast(r.err||'Erreur');return}
-    if(op==='newcode'){$('#dres',P).innerHTML=`Nouveau code de <b>${esc(u.pseudo)}</b> : <b style="font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px">${esc(r.code)}</b><br>Donne-le-lui (en réponse à son message par exemple). Il ne sera plus affiché.`;return}
+    if(op==='newcode'){$('#dres',P).innerHTML=`Mot de passe provisoire de <b>${esc(u.pseudo)}</b> : <b style="font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px">${esc(r.code)}</b><br>Donne-le-lui (en réponse à son message par exemple). Il ne sera plus affiché.`;return}
     toast(op==='delete'?'Compte supprimé':'C\'est fait');if(op==='delete'){close()}else{close();user(id)}if(VIEW==='users')ulist();else if(VIEW==='board')board()})}
 
 // ---------- Classements
