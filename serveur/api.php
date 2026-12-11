@@ -3,7 +3,9 @@
 declare(strict_types=1);
 // Le fichier de configuration est cherché d'abord hors du dossier public (plus sûr), puis à côté de ce fichier.
 $cfgOut = dirname(__DIR__, 2) . '/miftah-config.php';
-$cfg = require (is_file($cfgOut) ? $cfgOut : __DIR__ . '/config.php');
+$cfgIn = __DIR__ . '/config.php';
+if (!is_file($cfgOut) && !is_file($cfgIn)) { header('Content-Type: application/json; charset=utf-8'); http_response_code(503); echo '{"ok":false,"err":"Réglages absents"}'; exit; }
+$cfg = require (is_file($cfgOut) ? $cfgOut : $cfgIn);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
@@ -23,6 +25,14 @@ function fail(string $m, int $c = 400): never { out(['ok' => false, 'err' => $m]
 try {
   $pdo = new PDO($cfg['dsn'], $cfg['user'], $cfg['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 } catch (Throwable $e) { fail('Serveur indisponible', 503); }
+
+// Première mise en route : crée les tables si elles n'existent pas encore (schema.sql)
+try {
+  if (!$pdo->query("SHOW TABLES LIKE 'mf_hits'")->fetch()) {
+    $sql = preg_replace('/^--.*$/m', '', (string) file_get_contents(__DIR__ . '/schema.sql'));
+    foreach (array_filter(array_map('trim', explode(';', $sql))) as $q) $pdo->exec($q);
+  }
+} catch (Throwable $e) { fail('Base de données non prête', 503); }
 
 $a = $_GET['a'] ?? '';
 $raw = file_get_contents('php://input', false, null, 0, 600000) ?: '';
