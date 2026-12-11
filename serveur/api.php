@@ -66,6 +66,13 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_trend (wk CHAR(8) NOT NULL, kind CHAR(1) NOT NULL, item VARCHAR(60) NOT NULL, n INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (wk, kind, item), INDEX (wk, kind, n)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '5')");
   }
+  if ($ver < 6) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_contests (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, title VARCHAR(120) NOT NULL, descr TEXT NOT NULL, surahs VARCHAR(500) NOT NULL DEFAULT '[]', opens DATETIME NOT NULL, closes DATETIME NOT NULL, status VARCHAR(8) NOT NULL DEFAULT 'draft', prize VARCHAR(300) NOT NULL DEFAULT '', maxsec INT UNSIGNED NOT NULL DEFAULT 900, results_at DATETIME NULL, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_entries (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, contest_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NOT NULL, surah SMALLINT UNSIGNED NOT NULL, file VARCHAR(80) NOT NULL, mime VARCHAR(40) NOT NULL, size INT UNSIGNED NOT NULL, secs INT UNSIGNED NOT NULL DEFAULT 0, rnk SMALLINT UNSIGNED NULL, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY one_per_user (contest_id, user_id), INDEX (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_jury (contest_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NOT NULL, PRIMARY KEY (contest_id, user_id), INDEX (user_id)) ENGINE=InnoDB");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_scores (entry_id INT UNSIGNED NOT NULL, judge INT UNSIGNED NOT NULL, m TINYINT UNSIGNED NOT NULL, t TINYINT UNSIGNED NOT NULL, p TINYINT UNSIGNED NOT NULL, f TINYINT UNSIGNED NOT NULL, note TEXT NULL, updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (entry_id, judge)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '6')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = $_GET['a'] ?? '';
@@ -196,6 +203,26 @@ function useCode(PDO $pdo, int $uid, string $kind, string $code): ?string {
   if (!hash_equals($r['ch'], hash('sha256', $uid . ':' . preg_replace('/\D/', '', $code)))) { $pdo->prepare('UPDATE mf_codes SET tries = tries + 1 WHERE id = ?')->execute([$r['id']]); fail('Code incorrect'); }
   $pdo->prepare('DELETE FROM mf_codes WHERE id = ?')->execute([$r['id']]); return $r['email'];
 }
+// ---------- Concours de récitation : les enregistrements restent privés (jury et administrateur seulement), hors du dossier public
+function audDir(): string {
+  $d = dirname(__DIR__, 2) . '/miftah-audio';
+  if (!is_dir($d)) @mkdir($d, 0700, true);
+  if (is_dir($d) && is_writable($d)) return $d;
+  $d = __DIR__ . '/audio'; if (!is_dir($d)) @mkdir($d, 0700, true);
+  if (!is_file($d . '/.htaccess')) @file_put_contents($d . '/.htaccess', "Require all denied\n");
+  return $d;
+}
+function conRow(array $c): array { return ['id' => (int)$c['id'], 'title' => $c['title'], 'descr' => $c['descr'], 'surahs' => json_decode($c['surahs'], true) ?: [], 'opens' => $c['opens'], 'closes' => $c['closes'], 'status' => $c['status'], 'prize' => $c['prize'], 'maxsec' => (int)$c['maxsec'], 'results_at' => $c['results_at']]; }
+function conOpen(array $c): bool { return $c['status'] === 'open' && strtotime($c['opens']) <= time() && strtotime($c['closes']) > time(); }
+function sendAudio(array $e): never {
+  if ($e['file'] === '') fail('Enregistrement supprimé (plus de 6 mois après le concours)', 410); $f = audDir() . '/' . basename($e['file']); if (!is_file($f)) fail('Fichier introuvable', 404);
+  header('Content-Type: ' . $e['mime']); header('Content-Length: ' . filesize($f)); header('Cache-Control: private, no-store'); header('Content-Disposition: inline'); readfile($f); exit;
+}
+function delEntries(PDO $pdo, string $where, array $args): void { $q = $pdo->prepare("SELECT id, file FROM mf_entries WHERE $where"); $q->execute($args); foreach ($q->fetchAll() as $x) { if ($x['file'] !== '') @unlink(audDir() . '/' . basename($x['file'])); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$x['id']]); $pdo->prepare('DELETE FROM mf_entries WHERE id = ?')->execute([$x['id']]); } }
+function isJury(PDO $pdo, int $cid, int $uid): bool { $s = $pdo->prepare('SELECT 1 FROM mf_jury WHERE contest_id = ? AND user_id = ?'); $s->execute([$cid, $uid]); return (bool)$s->fetchColumn(); }
+function scoreIn(array $in): array { $g = fn($k) => max(0, min(10, (int)($in[$k] ?? 0))); return [$g('m'), $g('t'), $g('p'), $g('f'), mb_substr(trim((string)($in['note'] ?? '')), 0, 1000)]; }
+const RANKW = [1 => '1re place', 2 => '2e place', 3 => '3e place'];
+
 const CATS = ['idee' => 'Idée', 'bug' => 'Problème', 'question' => 'Question', 'doua' => 'Demande de doua', 'autre' => 'Autre'];
 // Avatars mérités : condition vérifiée sur la progression enregistrée
 const AVMER = ['ara' => ['lv', 1], 'arb' => ['lv', 2], 'arc' => ['lv', 3], 'ard' => ['lv', 4], 'are' => ['lv', 5], 'arf' => ['lv', 6], 'arg' => ['all', 0],
@@ -350,6 +377,7 @@ case 'delete': {
   $u = auth($pdo);
   $pdo->prepare('UPDATE mf_messages SET user_id = NULL WHERE user_id = ?')->execute([$u['id']]);
   $pdo->prepare('DELETE FROM mf_days WHERE user_id = ?')->execute([$u['id']]);
+  delEntries($pdo, 'user_id = ?', [$u['id']]); $pdo->prepare('DELETE FROM mf_jury WHERE user_id = ?')->execute([$u['id']]);
   $pdo->prepare('DELETE FROM mf_users WHERE id = ?')->execute([$u['id']]);
   out(['ok' => true]);
 }
@@ -410,6 +438,69 @@ case 'trends': {
   header('Cache-Control: public, max-age=600'); $wk = week();
   $g = function (string $k) use ($pdo, $wk) { $s = $pdo->prepare('SELECT item, n FROM mf_trend WHERE wk = ? AND kind = ? ORDER BY n DESC LIMIT 10'); $s->execute([$wk, $k]); return array_map(fn($x) => [$x['item'], (int)$x['n']], $s->fetchAll()); };
   out(['ok' => true, 'week' => $wk, 'rec' => $g('r'), 'sur' => $g('s')]);
+}
+case 'contests': {
+  $u = optUser($pdo);
+  $rows = $pdo->query("SELECT * FROM mf_contests WHERE status <> 'draft' ORDER BY (status = 'open') DESC, closes DESC LIMIT 30")->fetchAll();
+  $out = [];
+  foreach ($rows as $c) { $r = conRow($c); $r['open'] = conOpen($c);
+    $n = $pdo->prepare('SELECT COUNT(*) FROM mf_entries WHERE contest_id = ?'); $n->execute([$c['id']]); $r['count'] = (int)$n->fetchColumn();
+    if ($u) { $m = $pdo->prepare('SELECT id, surah, secs, rnk, updated FROM mf_entries WHERE contest_id = ? AND user_id = ?'); $m->execute([$c['id'], $u['id']]); $r['mine'] = $m->fetch() ?: null; $r['jury'] = isJury($pdo, (int)$c['id'], (int)$u['id']); }
+    if ($c['status'] === 'done') { $w = $pdo->prepare('SELECT e.rnk, u.pseudo, u.av, u.title, e.surah FROM mf_entries e JOIN mf_users u ON u.id = e.user_id WHERE e.contest_id = ? AND e.rnk IS NOT NULL ORDER BY e.rnk LIMIT 10'); $w->execute([$c['id']]); $r['results'] = $w->fetchAll(); }
+    $out[] = $r; }
+  out(['ok' => true, 'contests' => $out]);
+}
+case 'contest_send': {
+  limit($pdo, 'csend', 12, 3600); $u = auth($pdo);
+  $ok = $pdo->prepare('SELECT email_ok FROM mf_users WHERE id = ?'); $ok->execute([$u['id']]); if (!(int)$ok->fetchColumn()) fail('Confirme d\'abord ton adresse e-mail (Mon espace) pour participer');
+  $cid = (int)($_POST['contest'] ?? 0); $c = $pdo->prepare('SELECT * FROM mf_contests WHERE id = ?'); $c->execute([$cid]); $c = $c->fetch();
+  if (!$c || !conOpen($c)) fail('Les participations à ce concours sont fermées');
+  $su = (int)($_POST['surah'] ?? 0); $allowed = json_decode($c['surahs'], true) ?: [];
+  if ($su < 1 || $su > 114 || ($allowed && !in_array($su, $allowed, true))) fail('Sourate non prévue pour ce concours');
+  $f = $_FILES['audio'] ?? null; if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) fail('Enregistrement non reçu, réessaie');
+  if ($f['size'] < 2000 || $f['size'] > 25 * 1024 * 1024) fail('Enregistrement trop court ou trop lourd');
+  $mime = (string)(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']); $okm = ['audio/webm' => 'webm', 'video/webm' => 'webm', 'audio/ogg' => 'ogg', 'audio/mp4' => 'm4a', 'video/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'audio/aac' => 'aac', 'audio/mpeg' => 'mp3', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav', 'application/octet-stream' => 'bin'];
+  if (!isset($okm[$mime])) fail('Format audio non reconnu');
+  $secs = max(0, min((int)($_POST['secs'] ?? 0), 7200)); if ($secs > (int)$c['maxsec'] + 30) fail('Enregistrement trop long pour ce concours');
+  $name = bin2hex(random_bytes(16)) . '.' . $okm[$mime]; $dir = audDir();
+  if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) fail('Enregistrement impossible sur le serveur', 500);
+  @chmod($dir . '/' . $name, 0600);
+  $old = $pdo->prepare('SELECT id, file FROM mf_entries WHERE contest_id = ? AND user_id = ?'); $old->execute([$cid, $u['id']]); $o = $old->fetch();
+  $pm = str_starts_with($mime, 'video/') ? str_replace('video/', 'audio/', $mime) : ($mime === 'application/octet-stream' ? (string)($_POST['mime'] ?? 'audio/mp4') : $mime);
+  if ($o) { @unlink($dir . '/' . basename($o['file'])); $pdo->prepare('UPDATE mf_entries SET surah = ?, file = ?, mime = ?, size = ?, secs = ?, updated = NOW() WHERE id = ?')->execute([$su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $o['id']]); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$o['id']]); }
+  else $pdo->prepare('INSERT INTO mf_entries (contest_id, user_id, surah, file, mime, size, secs) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$cid, $u['id'], $su, $name, mb_substr($pm, 0, 40), $f['size'], $secs]);
+  out(['ok' => true]);
+}
+case 'contest_withdraw': {
+  $u = auth($pdo); $cid = (int)($in['contest'] ?? 0);
+  $c = $pdo->prepare('SELECT * FROM mf_contests WHERE id = ?'); $c->execute([$cid]); $c = $c->fetch(); if (!$c || !conOpen($c)) fail('Le concours n\'est plus ouvert');
+  $e = $pdo->prepare('SELECT id, file FROM mf_entries WHERE contest_id = ? AND user_id = ?'); $e->execute([$cid, $u['id']]); $e = $e->fetch();
+  if ($e) { @unlink(audDir() . '/' . basename($e['file'])); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$e['id']]); $pdo->prepare('DELETE FROM mf_entries WHERE id = ?')->execute([$e['id']]); }
+  out(['ok' => true]);
+}
+case 'contest_audio': {
+  $u = auth($pdo); $id = (int)($_GET['entry'] ?? 0);
+  $e = $pdo->prepare('SELECT * FROM mf_entries WHERE id = ?'); $e->execute([$id]); $e = $e->fetch(); if (!$e) fail('Introuvable', 404);
+  if ((int)$e['user_id'] !== (int)$u['id'] && !isJury($pdo, (int)$e['contest_id'], (int)$u['id'])) fail('Accès réservé au jury', 403);
+  sendAudio($e);
+}
+case 'jury_list': {
+  $u = auth($pdo);
+  $cs = $pdo->prepare("SELECT c.* FROM mf_contests c JOIN mf_jury j ON j.contest_id = c.id WHERE j.user_id = ? AND c.status IN ('open', 'jury') ORDER BY c.closes"); $cs->execute([$u['id']]);
+  $out = [];
+  foreach ($cs->fetchAll() as $c) { $r = conRow($c);
+    $e = $pdo->prepare('SELECT e.id, e.surah, e.secs, s.m, s.t, s.p, s.f, s.note FROM mf_entries e LEFT JOIN mf_scores s ON s.entry_id = e.id AND s.judge = ? WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$u['id'], $c['id']]);
+    $r['entries'] = array_map(function ($x, $i) { $x['num'] = $i + 1; return $x; }, $rows = $e->fetchAll(), array_keys($rows)); $out[] = $r; }
+  out(['ok' => true, 'contests' => $out]);
+}
+case 'jury_score': {
+  limit($pdo, 'jscore', 400, 3600); $u = auth($pdo); $id = (int)($in['entry'] ?? 0);
+  $e = $pdo->prepare('SELECT e.contest_id, c.status FROM mf_entries e JOIN mf_contests c ON c.id = e.contest_id WHERE e.id = ?'); $e->execute([$id]); $e = $e->fetch();
+  if (!$e || !isJury($pdo, (int)$e['contest_id'], (int)$u['id'])) fail('Accès réservé au jury', 403);
+  if ($e['status'] === 'done') fail('Les résultats sont déjà publiés');
+  [$m, $t, $p, $f, $n] = scoreIn($in);
+  $pdo->prepare('REPLACE INTO mf_scores (entry_id, judge, m, t, p, f, note, updated) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())')->execute([$id, $u['id'], $m, $t, $p, $f, $n]);
+  out(['ok' => true]);
 }
 case 'inbox': {
   $u = auth($pdo);
@@ -508,6 +599,7 @@ case 'adm_user': {
   if ($op === 'delete') {
     $pdo->prepare('UPDATE mf_messages SET user_id = NULL WHERE user_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM mf_days WHERE user_id = ?')->execute([$id]);
+    delEntries($pdo, 'user_id = ?', [$id]); $pdo->prepare('DELETE FROM mf_jury WHERE user_id = ?')->execute([$id]);
     $pdo->prepare('DELETE FROM mf_users WHERE id = ?')->execute([$id]); out(['ok' => true]);
   }
   $x = summ($u['state']); $stj = $u['state'] ? json_decode($u['state'], true) : []; unset($u['state']);
@@ -570,6 +662,53 @@ case 'adm_mail': {
     cfgSet($pdo, 'smtp', $new); }
   if (!empty($in['test'])) { $to = emailN((string)$in['test']); if (!emailOk($to)) fail('Adresse de test invalide'); [$t, $h] = codeMail('123456', 'tester l\'envoi des e-mails'); out(['ok' => true, 'sent' => sendMail($pdo, $to, 'Test Miftâh', $t, $h)]); }
   $c = cfgGet($pdo, 'smtp', []); out(['ok' => true, 'smtp' => ['host' => $c['host'] ?? 'smtp.hostinger.com', 'port' => $c['port'] ?? 465, 'user' => $c['user'] ?? '', 'hasPass' => !empty($c['pass'])], 'verified' => (int)$pdo->query('SELECT COUNT(*) FROM mf_users WHERE email_ok = 1')->fetchColumn()]);
+}
+case 'adm_contests': {
+  admAuth($pdo);
+  if (!empty($in['del'])) { $cid = (int)$in['del'];
+    $fs = $pdo->prepare('SELECT id, file FROM mf_entries WHERE contest_id = ?'); $fs->execute([$cid]);
+    foreach ($fs->fetchAll() as $x) { @unlink(audDir() . '/' . basename($x['file'])); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$x['id']]); }
+    $pdo->prepare('DELETE FROM mf_entries WHERE contest_id = ?')->execute([$cid]); $pdo->prepare('DELETE FROM mf_jury WHERE contest_id = ?')->execute([$cid]); $pdo->prepare('DELETE FROM mf_contests WHERE id = ?')->execute([$cid]); out(['ok' => true]); }
+  if (isset($in['save'])) { $c = (array)$in['save'];
+    $t = mb_substr(trim((string)($c['title'] ?? '')), 0, 120); if ($t === '') fail('Titre obligatoire');
+    $su = array_values(array_unique(array_filter(array_map('intval', (array)($c['surahs'] ?? [])), fn($x) => $x >= 1 && $x <= 114)));
+    $op = strtotime((string)($c['opens'] ?? '')); $cl = strtotime((string)($c['closes'] ?? '')); if (!$op || !$cl || $cl <= $op) fail('Dates invalides : la fin doit être après le début');
+    $stt = in_array($c['status'] ?? '', ['draft', 'open', 'jury', 'done'], true) ? $c['status'] : 'draft';
+    $v = [$t, mb_substr(trim((string)($c['descr'] ?? '')), 0, 5000), json_encode($su), date('Y-m-d H:i:s', $op), date('Y-m-d H:i:s', $cl), $stt, mb_substr(trim((string)($c['prize'] ?? '')), 0, 300), max(60, min(3600, (int)($c['maxsec'] ?? 900)))];
+    if (!empty($c['id'])) { $v[] = (int)$c['id']; $pdo->prepare('UPDATE mf_contests SET title = ?, descr = ?, surahs = ?, opens = ?, closes = ?, status = ?, prize = ?, maxsec = ? WHERE id = ?')->execute($v); out(['ok' => true, 'id' => (int)$c['id']]); }
+    $pdo->prepare('INSERT INTO mf_contests (title, descr, surahs, opens, closes, status, prize, maxsec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute($v); out(['ok' => true, 'id' => (int)$pdo->lastInsertId()]); }
+  $old = $pdo->query("SELECT e.id, e.file FROM mf_entries e JOIN mf_contests c ON c.id = e.contest_id WHERE e.file <> '' AND c.closes < (NOW() - INTERVAL 180 DAY)")->fetchAll();
+  foreach ($old as $x) { @unlink(audDir() . '/' . basename($x['file'])); $pdo->prepare("UPDATE mf_entries SET file = '' WHERE id = ?")->execute([$x['id']]); }
+  $rows = $pdo->query('SELECT c.*, (SELECT COUNT(*) FROM mf_entries e WHERE e.contest_id = c.id) n, (SELECT COUNT(*) FROM mf_jury j WHERE j.contest_id = c.id) nj FROM mf_contests c ORDER BY c.id DESC')->fetchAll();
+  out(['ok' => true, 'contests' => array_map(fn($c) => conRow($c) + ['count' => (int)$c['n'], 'jury' => (int)$c['nj']], $rows)]);
+}
+case 'adm_contest': {
+  admAuth($pdo); $cid = (int)($_GET['id'] ?? $in['id'] ?? 0);
+  $c = $pdo->prepare('SELECT * FROM mf_contests WHERE id = ?'); $c->execute([$cid]); $c = $c->fetch(); if (!$c) fail('Concours introuvable', 404);
+  if (!empty($in['jury_add'])) { $s = $pdo->prepare('SELECT id FROM mf_users WHERE pseudo_n = ?'); $s->execute([norm((string)$in['jury_add'])]); $jid = $s->fetchColumn(); if (!$jid) fail('Nom d\'utilisateur introuvable');
+    $pdo->prepare('INSERT IGNORE INTO mf_jury (contest_id, user_id) VALUES (?, ?)')->execute([$cid, $jid]); out(['ok' => true]); }
+  if (!empty($in['jury_del'])) { $pdo->prepare('DELETE FROM mf_jury WHERE contest_id = ? AND user_id = ?')->execute([$cid, (int)$in['jury_del']]); out(['ok' => true]); }
+  if (!empty($in['score'])) { $sc = (array)$in['score']; [$m, $t, $p, $f, $n] = scoreIn($sc);
+    $pdo->prepare('REPLACE INTO mf_scores (entry_id, judge, m, t, p, f, note, updated) VALUES (?, 0, ?, ?, ?, ?, ?, NOW())')->execute([(int)$sc['entry'], $m, $t, $p, $f, $n]); out(['ok' => true]); }
+  if (isset($in['publish'])) {
+    $ranks = (array)$in['publish']; $pdo->prepare('UPDATE mf_entries SET rnk = NULL WHERE contest_id = ?')->execute([$cid]);
+    foreach ($ranks as $eid => $rk) { $rk = (int)$rk; if ($rk >= 1 && $rk <= 100) $pdo->prepare('UPDATE mf_entries SET rnk = ? WHERE id = ? AND contest_id = ?')->execute([$rk, (int)$eid, $cid]); }
+    $pdo->prepare("UPDATE mf_contests SET status = 'done', results_at = NOW() WHERE id = ?")->execute([$cid]);
+    $us = $pdo->prepare('SELECT user_id, rnk FROM mf_entries WHERE contest_id = ?'); $us->execute([$cid]); $sent = 0;
+    foreach ($us->fetchAll() as $x) { $r = (int)$x['rnk'];
+      $b = $r >= 1 && $r <= 3 ? 'Félicitations, tu as obtenu la ' . RANKW[$r] . ' ! Ton diplôme de lauréat t\'attend.' : 'Merci pour ta participation : ton attestation t\'attend. Qu\'Allah accepte ta récitation.';
+      $pdo->prepare('INSERT INTO mf_notes (user_id, title, body, link) VALUES (?, ?, ?, ?)')->execute([(int)$x['user_id'], 'Résultats : ' . mb_substr($c['title'], 0, 60), $b, '#concours-' . $cid]); $sent++; }
+    out(['ok' => true, 'notified' => $sent]); }
+  $e = $pdo->prepare('SELECT e.id, e.user_id, e.surah, e.secs, e.size, e.rnk, e.created, e.updated, u.pseudo, u.av, u.title, u.email, g.state FROM mf_entries e JOIN mf_users u ON u.id = e.user_id LEFT JOIN mf_progress g ON g.user_id = u.id WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$cid]);
+  $ents = [];
+  foreach ($e->fetchAll() as $x) { $st2 = $x['state'] ? json_decode($x['state'], true) : []; unset($x['state']); $x['dname'] = mb_substr((string)($st2['dname'] ?? ''), 0, 60);
+    $sc = $pdo->prepare('SELECT s.judge, s.m, s.t, s.p, s.f, s.note, COALESCE(u.pseudo, \'Administrateur\') who FROM mf_scores s LEFT JOIN mf_users u ON u.id = s.judge WHERE s.entry_id = ?'); $sc->execute([$x['id']]);
+    $x['scores'] = $sc->fetchAll(); $tot = array_map(fn($s2) => (int)$s2['m'] + (int)$s2['t'] + (int)$s2['p'] + (int)$s2['f'], $x['scores']); $x['avg'] = $tot ? round(array_sum($tot) / count($tot), 2) : null; $ents[] = $x; }
+  $j = $pdo->prepare('SELECT u.id, u.pseudo FROM mf_jury j JOIN mf_users u ON u.id = j.user_id WHERE j.contest_id = ?'); $j->execute([$cid]);
+  out(['ok' => true, 'c' => conRow($c), 'entries' => $ents, 'jury' => $j->fetchAll()]);
+}
+case 'adm_audio': {
+  admAuth($pdo); $e = $pdo->prepare('SELECT * FROM mf_entries WHERE id = ?'); $e->execute([(int)($_GET['entry'] ?? 0)]); $e = $e->fetch(); if (!$e) fail('Introuvable', 404); sendAudio($e);
 }
 case 'adm_cfg': {
   admAuth($pdo);
