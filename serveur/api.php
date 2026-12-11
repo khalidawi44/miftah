@@ -78,6 +78,11 @@ try {
     if (!in_array('code', $cols, true)) $pdo->exec("ALTER TABLE mf_entries ADD code VARCHAR(8) NOT NULL DEFAULT ''");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '7')");
   }
+  if ($ver < 8) {
+    $cols = array_column($pdo->query('SHOW COLUMNS FROM mf_entries')->fetchAll(), 'Field');
+    if (!in_array('consent', $cols, true)) $pdo->exec("ALTER TABLE mf_entries ADD consent VARCHAR(10) NOT NULL DEFAULT ''");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '8')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = $_GET['a'] ?? '';
@@ -469,13 +474,14 @@ case 'contest_send': {
   if (!isset($okm[$mime])) fail('Le concours se passe en vidéo, filmée avec la caméra de l\'appli');
   $secs = max(0, min((int)($_POST['secs'] ?? 0), 7200)); if ($secs > (int)$c['maxsec'] + 30) fail('Vidéo trop longue pour ce concours');
   $code = preg_replace('/\D/', '', (string)($_POST['code'] ?? '')); if (strlen($code) !== 4) fail('Code de vérification manquant');
+  $cons = (string)($_POST['consent'] ?? ''); if (!in_array($cons, ['15plus', 'parent'], true)) fail('Coche la case d\'accord (15 ans ou plus, ou accord d\'un parent)');
   $name = bin2hex(random_bytes(16)) . '.' . $okm[$mime]; $dir = audDir();
   if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) fail('Enregistrement impossible sur le serveur', 500);
   @chmod($dir . '/' . $name, 0600);
   $old = $pdo->prepare('SELECT id, file FROM mf_entries WHERE contest_id = ? AND user_id = ?'); $old->execute([$cid, $u['id']]); $o = $old->fetch();
   $pm = $mime === 'application/octet-stream' ? (preg_match('~^video/(mp4|webm|quicktime)~', (string)($_POST['mime'] ?? ''), $mm) ? 'video/' . $mm[1] : 'video/mp4') : $mime;
-  if ($o) { @unlink($dir . '/' . basename($o['file'])); $pdo->prepare('UPDATE mf_entries SET surah = ?, file = ?, mime = ?, size = ?, secs = ?, code = ?, updated = NOW() WHERE id = ?')->execute([$su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $code, $o['id']]); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$o['id']]); }
-  else $pdo->prepare('INSERT INTO mf_entries (contest_id, user_id, surah, file, mime, size, secs, code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([$cid, $u['id'], $su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $code]);
+  if ($o) { @unlink($dir . '/' . basename($o['file'])); $pdo->prepare('UPDATE mf_entries SET surah = ?, file = ?, mime = ?, size = ?, secs = ?, code = ?, consent = ?, updated = NOW() WHERE id = ?')->execute([$su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $code, $cons, $o['id']]); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$o['id']]); }
+  else $pdo->prepare('INSERT INTO mf_entries (contest_id, user_id, surah, file, mime, size, secs, code, consent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([$cid, $u['id'], $su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $code, $cons]);
   out(['ok' => true]);
 }
 case 'contest_withdraw': {
@@ -706,7 +712,7 @@ case 'adm_contest': {
       $b = $r >= 1 && $r <= 3 ? 'Félicitations, tu as obtenu la ' . RANKW[$r] . ' ! Ton diplôme de lauréat t\'attend.' : 'Merci pour ta participation : ton attestation t\'attend. Qu\'Allah accepte ta récitation.';
       $pdo->prepare('INSERT INTO mf_notes (user_id, title, body, link) VALUES (?, ?, ?, ?)')->execute([(int)$x['user_id'], 'Résultats : ' . mb_substr($c['title'], 0, 60), $b, '#concours-' . $cid]); $sent++; }
     out(['ok' => true, 'notified' => $sent]); }
-  $e = $pdo->prepare('SELECT e.id, e.user_id, e.surah, e.secs, e.size, e.code, e.rnk, e.created, e.updated, u.pseudo, u.av, u.title, u.email, g.state FROM mf_entries e JOIN mf_users u ON u.id = e.user_id LEFT JOIN mf_progress g ON g.user_id = u.id WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$cid]);
+  $e = $pdo->prepare('SELECT e.id, e.user_id, e.surah, e.secs, e.size, e.code, e.consent, e.rnk, e.created, e.updated, u.pseudo, u.av, u.title, u.email, g.state FROM mf_entries e JOIN mf_users u ON u.id = e.user_id LEFT JOIN mf_progress g ON g.user_id = u.id WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$cid]);
   $ents = [];
   foreach ($e->fetchAll() as $x) { $st2 = $x['state'] ? json_decode($x['state'], true) : []; unset($x['state']); $x['dname'] = mb_substr((string)($st2['dname'] ?? ''), 0, 60);
     $sc = $pdo->prepare('SELECT s.judge, s.m, s.t, s.p, s.f, s.note, COALESCE(u.pseudo, \'Administrateur\') who FROM mf_scores s LEFT JOIN mf_users u ON u.id = s.judge WHERE s.entry_id = ?'); $sc->execute([$x['id']]);
