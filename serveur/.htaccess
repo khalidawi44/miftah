@@ -7,3 +7,13 @@ RewriteEngine On
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 Options -Indexes
+
+# Vidéos des concours (si l'hébergeur l'autorise)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 160M
+  php_value post_max_size 170M
+  php_value max_execution_time 300
+</IfModule>
+<Files ".user.ini">
+  Require all denied
+</Files>

@@ -73,6 +73,11 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_scores (entry_id INT UNSIGNED NOT NULL, judge INT UNSIGNED NOT NULL, m TINYINT UNSIGNED NOT NULL, t TINYINT UNSIGNED NOT NULL, p TINYINT UNSIGNED NOT NULL, f TINYINT UNSIGNED NOT NULL, note TEXT NULL, updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (entry_id, judge)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '6')");
   }
+  if ($ver < 7) {
+    $cols = array_column($pdo->query('SHOW COLUMNS FROM mf_entries')->fetchAll(), 'Field');
+    if (!in_array('code', $cols, true)) $pdo->exec("ALTER TABLE mf_entries ADD code VARCHAR(8) NOT NULL DEFAULT ''");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '7')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = $_GET['a'] ?? '';
@@ -215,6 +220,7 @@ function audDir(): string {
 function conRow(array $c): array { return ['id' => (int)$c['id'], 'title' => $c['title'], 'descr' => $c['descr'], 'surahs' => json_decode($c['surahs'], true) ?: [], 'opens' => $c['opens'], 'closes' => $c['closes'], 'status' => $c['status'], 'prize' => $c['prize'], 'maxsec' => (int)$c['maxsec'], 'results_at' => $c['results_at']]; }
 function conOpen(array $c): bool { return $c['status'] === 'open' && strtotime($c['opens']) <= time() && strtotime($c['closes']) > time(); }
 function sendAudio(array $e): never {
+  @set_time_limit(0);
   if ($e['file'] === '') fail('Enregistrement supprimé (plus de 6 mois après le concours)', 410); $f = audDir() . '/' . basename($e['file']); if (!is_file($f)) fail('Fichier introuvable', 404);
   header('Content-Type: ' . $e['mime']); header('Content-Length: ' . filesize($f)); header('Cache-Control: private, no-store'); header('Content-Disposition: inline'); readfile($f); exit;
 }
@@ -457,18 +463,19 @@ case 'contest_send': {
   if (!$c || !conOpen($c)) fail('Les participations à ce concours sont fermées');
   $su = (int)($_POST['surah'] ?? 0); $allowed = json_decode($c['surahs'], true) ?: [];
   if ($su < 1 || $su > 114 || ($allowed && !in_array($su, $allowed, true))) fail('Sourate non prévue pour ce concours');
-  $f = $_FILES['audio'] ?? null; if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) fail('Enregistrement non reçu, réessaie');
-  if ($f['size'] < 2000 || $f['size'] > 25 * 1024 * 1024) fail('Enregistrement trop court ou trop lourd');
-  $mime = (string)(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']); $okm = ['audio/webm' => 'webm', 'video/webm' => 'webm', 'audio/ogg' => 'ogg', 'audio/mp4' => 'm4a', 'video/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'audio/aac' => 'aac', 'audio/mpeg' => 'mp3', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav', 'application/octet-stream' => 'bin'];
-  if (!isset($okm[$mime])) fail('Format audio non reconnu');
-  $secs = max(0, min((int)($_POST['secs'] ?? 0), 7200)); if ($secs > (int)$c['maxsec'] + 30) fail('Enregistrement trop long pour ce concours');
+  $f = $_FILES['video'] ?? null; if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) fail(($f['error'] ?? 0) === UPLOAD_ERR_INI_SIZE ? 'Vidéo trop lourde pour le serveur : fais un enregistrement plus court' : 'Vidéo non reçue, réessaie');
+  if ($f['size'] < 20000 || $f['size'] > 150 * 1024 * 1024) fail('Vidéo trop courte ou trop lourde');
+  $mime = (string)(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']); $okm = ['video/webm' => 'webm', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov', 'video/x-matroska' => 'mkv', 'application/octet-stream' => 'bin'];
+  if (!isset($okm[$mime])) fail('Le concours se passe en vidéo, filmée avec la caméra de l\'appli');
+  $secs = max(0, min((int)($_POST['secs'] ?? 0), 7200)); if ($secs > (int)$c['maxsec'] + 30) fail('Vidéo trop longue pour ce concours');
+  $code = preg_replace('/\D/', '', (string)($_POST['code'] ?? '')); if (strlen($code) !== 4) fail('Code de vérification manquant');
   $name = bin2hex(random_bytes(16)) . '.' . $okm[$mime]; $dir = audDir();
   if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $name)) fail('Enregistrement impossible sur le serveur', 500);
   @chmod($dir . '/' . $name, 0600);
   $old = $pdo->prepare('SELECT id, file FROM mf_entries WHERE contest_id = ? AND user_id = ?'); $old->execute([$cid, $u['id']]); $o = $old->fetch();
-  $pm = str_starts_with($mime, 'video/') ? str_replace('video/', 'audio/', $mime) : ($mime === 'application/octet-stream' ? (string)($_POST['mime'] ?? 'audio/mp4') : $mime);
-  if ($o) { @unlink($dir . '/' . basename($o['file'])); $pdo->prepare('UPDATE mf_entries SET surah = ?, file = ?, mime = ?, size = ?, secs = ?, updated = NOW() WHERE id = ?')->execute([$su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $o['id']]); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$o['id']]); }
-  else $pdo->prepare('INSERT INTO mf_entries (contest_id, user_id, surah, file, mime, size, secs) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([$cid, $u['id'], $su, $name, mb_substr($pm, 0, 40), $f['size'], $secs]);
+  $pm = $mime === 'application/octet-stream' ? (preg_match('~^video/(mp4|webm|quicktime)~', (string)($_POST['mime'] ?? ''), $mm) ? 'video/' . $mm[1] : 'video/mp4') : $mime;
+  if ($o) { @unlink($dir . '/' . basename($o['file'])); $pdo->prepare('UPDATE mf_entries SET surah = ?, file = ?, mime = ?, size = ?, secs = ?, code = ?, updated = NOW() WHERE id = ?')->execute([$su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $code, $o['id']]); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$o['id']]); }
+  else $pdo->prepare('INSERT INTO mf_entries (contest_id, user_id, surah, file, mime, size, secs, code) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([$cid, $u['id'], $su, $name, mb_substr($pm, 0, 40), $f['size'], $secs, $code]);
   out(['ok' => true]);
 }
 case 'contest_withdraw': {
@@ -489,7 +496,7 @@ case 'jury_list': {
   $cs = $pdo->prepare("SELECT c.* FROM mf_contests c JOIN mf_jury j ON j.contest_id = c.id WHERE j.user_id = ? AND c.status IN ('open', 'jury') ORDER BY c.closes"); $cs->execute([$u['id']]);
   $out = [];
   foreach ($cs->fetchAll() as $c) { $r = conRow($c);
-    $e = $pdo->prepare('SELECT e.id, e.surah, e.secs, s.m, s.t, s.p, s.f, s.note FROM mf_entries e LEFT JOIN mf_scores s ON s.entry_id = e.id AND s.judge = ? WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$u['id'], $c['id']]);
+    $e = $pdo->prepare('SELECT e.id, e.surah, e.secs, e.code, s.m, s.t, s.p, s.f, s.note FROM mf_entries e LEFT JOIN mf_scores s ON s.entry_id = e.id AND s.judge = ? WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$u['id'], $c['id']]);
     $r['entries'] = array_map(function ($x, $i) { $x['num'] = $i + 1; return $x; }, $rows = $e->fetchAll(), array_keys($rows)); $out[] = $r; }
   out(['ok' => true, 'contests' => $out]);
 }
@@ -699,7 +706,7 @@ case 'adm_contest': {
       $b = $r >= 1 && $r <= 3 ? 'Félicitations, tu as obtenu la ' . RANKW[$r] . ' ! Ton diplôme de lauréat t\'attend.' : 'Merci pour ta participation : ton attestation t\'attend. Qu\'Allah accepte ta récitation.';
       $pdo->prepare('INSERT INTO mf_notes (user_id, title, body, link) VALUES (?, ?, ?, ?)')->execute([(int)$x['user_id'], 'Résultats : ' . mb_substr($c['title'], 0, 60), $b, '#concours-' . $cid]); $sent++; }
     out(['ok' => true, 'notified' => $sent]); }
-  $e = $pdo->prepare('SELECT e.id, e.user_id, e.surah, e.secs, e.size, e.rnk, e.created, e.updated, u.pseudo, u.av, u.title, u.email, g.state FROM mf_entries e JOIN mf_users u ON u.id = e.user_id LEFT JOIN mf_progress g ON g.user_id = u.id WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$cid]);
+  $e = $pdo->prepare('SELECT e.id, e.user_id, e.surah, e.secs, e.size, e.code, e.rnk, e.created, e.updated, u.pseudo, u.av, u.title, u.email, g.state FROM mf_entries e JOIN mf_users u ON u.id = e.user_id LEFT JOIN mf_progress g ON g.user_id = u.id WHERE e.contest_id = ? ORDER BY e.id'); $e->execute([$cid]);
   $ents = [];
   foreach ($e->fetchAll() as $x) { $st2 = $x['state'] ? json_decode($x['state'], true) : []; unset($x['state']); $x['dname'] = mb_substr((string)($st2['dname'] ?? ''), 0, 60);
     $sc = $pdo->prepare('SELECT s.judge, s.m, s.t, s.p, s.f, s.note, COALESCE(u.pseudo, \'Administrateur\') who FROM mf_scores s LEFT JOIN mf_users u ON u.id = s.judge WHERE s.entry_id = ?'); $sc->execute([$x['id']]);
