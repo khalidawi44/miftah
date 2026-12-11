@@ -12,6 +12,10 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Une nouvelle page de création reprend `libPage`, `compo` ou la barre `viewKit` (ajoutée automatiquement à tout bloc `.pin`). Jamais une disposition différente.
 - Ranger en catégories claires : « À personnaliser » (modifiable) et « Prêt à imprimer » (PDF tout faits), dans chaque univers.
 
+## 2 bis. Priorité : parcours intuitif et apprentissage diplômant
+- Règle de Fabrice (11/12/2026) pour tout ce qu'on fait : privilégier un parcours simple et intuitif, guidé vers l'apprentissage qui mène aux diplômes.
+- Les réglages (fond, police…) restent faciles à trouver et à changer, et les gens doivent savoir qu'ils existent (bouton 🎨 en haut), sans détourner du parcours.
+
 ## 3. Vérifier avant de livrer
 - Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
 - Chercher soi-même les bugs logiques avant Fabrice (ex. « Origine » qui ne remet pas tout, un élément qui disparaît, un toucher qui colorie plusieurs parties).

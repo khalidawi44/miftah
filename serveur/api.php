@@ -1,7 +1,9 @@
 <?php
 // Miftâh : API des comptes (pseudo + code secret), sauvegarde de la progression, classement de la semaine.
 declare(strict_types=1);
-$cfg = require __DIR__ . '/config.php';
+// Le fichier de configuration est cherché d'abord hors du dossier public (plus sûr), puis à côté de ce fichier.
+$cfgOut = dirname(__DIR__, 2) . '/miftah-config.php';
+$cfg = require (is_file($cfgOut) ? $cfgOut : __DIR__ . '/config.php');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
