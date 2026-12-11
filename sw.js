@@ -2,7 +2,7 @@
 // - V : la coquille de l'appli (index.html…), renouvelée à chaque version.
 // - D : les données (Coran, traduction, images, polices…), gardées d'une version à l'autre.
 // - A : l'audio téléchargé pour l'écoute hors ligne.  - U : les dessins envoyés dans « Composer ».
-const V='miftah-v89',D='miftah-data',A='miftah-audio',U='miftah-user';
+const V='miftah-v90',D='miftah-data',A='miftah-audio',U='miftah-user';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-180.png','logo.svg','main.json','cov.json','lib/jspdf.umd.min.js','offline.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.open(D).then(c=>Promise.all(['icon-192.png','icon-180.png','icon-512.png','icon-maskable-512.png','favicon.ico','og.png','qr.png'].map(u=>c.delete(new URL(u,self.registration.scope).href,{ignoreSearch:true})))).catch(()=>{}).then(()=>caches.keys()).then(k=>Promise.all(k.filter(x=>/^miftah-v\d+$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -27,7 +27,10 @@ async function audio(req){const c=await caches.open(A);const hit=await c.match(r
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
   if(u.origin===location.origin){
     if(/\/u\/[\w-]+\.svg$/.test(u.pathname)){e.respondWith(caches.open(U).then(c=>c.match(req.url)).then(r=>r||new Response('',{status:404})));return}
-    if(req.mode==='navigate'||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(shell(req));return}
+    // Le serveur des comptes et le tableau de bord ne passent jamais par le cache
+    if(/\/(serveur|admin)\//.test(u.pathname))return;
+    if(/\/(index\.html)?$/.test(u.pathname)){e.respondWith(shell(req));return}
+    if(req.mode==='navigate'){e.respondWith(fetch(req).catch(()=>caches.match(req).then(r=>r||caches.match('index.html'))));return}
     if(u.pathname.endsWith('/sw.js'))return;
     e.respondWith(data(req));return}
   if(FONT.test(u.origin)){e.respondWith(data(req));return}
