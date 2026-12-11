@@ -9,6 +9,7 @@ $cfg = require (is_file($cfgOut) ? $cfgOut : $cfgIn);
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow');
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if (in_array($origin, $cfg['origins'], true)) {
   header('Access-Control-Allow-Origin: ' . $origin);

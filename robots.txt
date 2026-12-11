@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /serveur/
+
+Sitemap: https://miftahcoran.fr/sitemap.xml
