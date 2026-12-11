@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-5vbzli7Nfzm6fXcVOyOpOMR8yxIy4mKXTcf895MbAHo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-n4Cxl99UkYB33cwu6EWqoNoo1tR8pFfQwtqGHcK3jQY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Miftâh</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -109,6 +109,42 @@ textarea{font:inherit;font-size:22px;width:100%;min-height:90px;padding:8px 12px
 @media(min-width:620px){.tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:14px;text-align:start;min-height:96px}
 .tile svg{width:26px;height:26px;fill:none;stroke:var(--ind);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}.tile b{font-size:15px}
+/* Boutons, champs, sélecteurs et cases : un style soigné partout */
+button,.btn{border-radius:14px;border:1px solid color-mix(in srgb,var(--ind) 20%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,#fff 8%),var(--card));color:color-mix(in srgb,var(--ind) 70%,var(--ink));font-weight:600;box-shadow:0 1px 0 #ffffff10 inset,0 2px 8px #0f14241a;transition:transform .12s,box-shadow .12s,background .2s}
+button:active,.btn:active{transform:scale(.97);box-shadow:0 1px 3px #0f142420}
+button:disabled{opacity:.5}
+button.p,.btn.p,a.btn.p{background:linear-gradient(135deg,#e3c25e 0%,#c9a227 55%,#a9841b 100%);color:#1a1405;border-color:#a9841b;box-shadow:0 1px 0 #fff6 inset,0 4px 14px #c9a22755;font-weight:700}
+input[type=search],input[type=text],input:not([type]),input[type=number],textarea{border-radius:14px;border:1px solid color-mix(in srgb,var(--ind) 18%,var(--line));background:var(--card);box-shadow:0 1px 3px #0f14240f inset}
+input[type=search]:focus,input[type=text]:focus,input:not([type]):focus,input[type=number]:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #c9a22733}
+select.pkh{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important}
+.pkt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;text-align:start;font-weight:600;color:var(--ink);border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--card) 90%,#fff 10%),var(--card))}
+.pkt span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkt i{font-style:normal;font-size:18px;line-height:1;color:var(--gold);width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#c9a2271f}
+#bgbar .pkt{background:#ffffff10;color:#fff;border-color:#c9a22780}
+#pk{position:fixed;inset:0;z-index:200}
+#pk .pkb{position:absolute;inset:0;background:#05081499;opacity:0;transition:opacity .2s;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#pk .pks{position:absolute;left:0;right:0;bottom:0;max-height:78vh;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0;border-top:3px solid var(--gold);box-shadow:0 -10px 40px #0007;transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
+#pk.in .pkb{opacity:1}#pk.in .pks{transform:none}
+#pk .pkhd{position:relative;display:flex;align-items:center;justify-content:center;padding:18px 56px 10px;text-align:center}
+#pk .pkhd b{font-size:18px}#pk .pkgr{position:absolute;top:7px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:color-mix(in srgb,var(--ink) 25%,transparent)}
+#pk .pkx{position:absolute;right:10px;top:10px;min-height:40px;width:40px;padding:0;border-radius:50%;font-size:16px}
+#pk .pkq{margin:0 14px 8px;width:auto}
+#pk .pkl{overflow:auto;overscroll-behavior:contain;padding:4px 10px 14px;-webkit-overflow-scrolling:touch}
+#pk .pkg{position:sticky;top:0;z-index:1;margin:10px 4px 4px;padding:6px 10px;font-size:13px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--gold);background:color-mix(in srgb,var(--card) 94%,transparent);border-radius:8px}
+#pk .pki{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;margin:2px 0;padding:10px 14px;border:0;border-radius:12px;background:transparent;box-shadow:none;color:var(--ink);font-weight:500;text-align:start}
+#pk .pki:active{background:#c9a2271f;transform:none}
+#pk .pki.on{background:linear-gradient(90deg,#c9a22726,#c9a2270d);color:color-mix(in srgb,var(--gold) 60%,var(--ink));font-weight:700}
+#pk .pki b{color:var(--gold);font-size:18px}
+#pk .pki[hidden],#pk .pkg[hidden]{display:none}
+html.pkon,html.pkon body{overflow:hidden}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:24px;height:24px;flex:none;margin:0;border-radius:7px;border:2px solid color-mix(in srgb,var(--gold) 70%,var(--line));background:var(--card);display:inline-grid;place-items:center;cursor:pointer;transition:background .15s}
+input[type=checkbox]:checked{background:linear-gradient(135deg,#e3c25e,#b8901d);border-color:#b8901d}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #1a1405;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+input[type=radio]{-webkit-appearance:none;appearance:none;width:22px;height:22px;flex:none;margin:0;border-radius:50%;border:2px solid color-mix(in srgb,var(--gold) 70%,var(--line));background:var(--card);display:inline-grid;place-items:center}
+input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:#c9a227}
+input[type=range]{accent-color:var(--gold)}
+@media print{#pk{display:none!important}}
+
 :root{--fl:"Readex Pro";--fa:Amiri}
 body{font-family:var(--fl),"Readex Pro",Amiri,system-ui,sans-serif}
 .ar{font-family:var(--fa),"Scheherazade New","Noto Naskh Arabic",serif}
@@ -279,6 +315,30 @@ function sandOut(){if(!sandOK())return;const v=document.getElementById('v');if(!
 function sandIn(){if(!sandOK())return;const v=document.getElementById('v');if(!v)return;sandCv();const T=sandT||[performance.now(),700],t0=T[0],D=T[1];sandT=null;v.style.webkitMaskImage=v.style.maskImage='linear-gradient(100deg,#000 -40%,transparent -10%)';
   setTimeout(()=>{const pts=sandPts(v,700);for(const [x,y] of pts){const k=Math.min(1,Math.max(0,x/innerWidth));SDP.push({x:x-14-Math.random()*20,y:y+6+Math.random()*8,vx:.25+Math.random()*.3,vy:-.12,s:1+Math.random()*1.4,c:SDCOL[Math.random()*5|0],t0:t0+k*D*.8-120,d:420+Math.random()*260,inc:1})}sandLoop()},200);
   const step=()=>{const k=Math.min(1,Math.max(0,(performance.now()-t0)/D)),x=-20+k*140;if(k>=1){v.style.webkitMaskImage=v.style.maskImage='';return}v.style.webkitMaskImage=v.style.maskImage=`linear-gradient(100deg,#000 ${x-40}%,transparent ${x-14}%)`;requestAnimationFrame(step)};requestAnimationFrame(step)}
+
+// Sélecteurs élégants : chaque <select> de l'appli est remplacé à l'écran par un bouton qui ouvre une feuille de choix (recherche, groupes, coche dorée)
+(()=>{const D0=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value'),D1=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'selectedIndex');
+  Object.defineProperty(HTMLSelectElement.prototype,'value',{get(){return D0.get.call(this)},set(v){D0.set.call(this,v);this._pk&&this._pk()},configurable:true});
+  Object.defineProperty(HTMLSelectElement.prototype,'selectedIndex',{get(){return D1.get.call(this)},set(v){D1.set.call(this,v);this._pk&&this._pk()},configurable:true})})();
+const pkN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'‘ʿʾ-]/g,'').replace(/ou/g,'u').replace(/o/g,'u').replace(/ee/g,'i').replace(/y/g,'i').replace(/q/g,'k');
+function pkTitle(s){const l=s.closest('label');if(l){const c=l.cloneNode(true);c.querySelectorAll('select,button,input,small,.pkt').forEach(e=>e.remove());const t=c.textContent.trim();if(t)return t}return s.getAttribute('aria-label')||'Choisir'}
+function pkEnh(s){if(s._pk||s.multiple||s.closest('.nopk'))return;const t=document.createElement('button');t.type='button';t.className='pkt';t.setAttribute('aria-haspopup','dialog');s.classList.add('pkh');s.tabIndex=-1;s.setAttribute('aria-hidden','true');s.after(t);
+  s._pk=()=>{const o=s.options[s.selectedIndex];t.innerHTML=`<span>${esc(o?o.textContent.trim():'Choisir…')}</span><i aria-hidden="true">⌄</i>`;t.disabled=s.disabled;t.setAttribute('aria-label',pkTitle(s)+' : '+(o?o.textContent.trim():''))};s._pk();
+  s.addEventListener('change',()=>s._pk());t.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();pkOpen(s)});s.addEventListener('focus',()=>{s.blur();pkOpen(s)})}
+function pkOpen(s){if(document.getElementById('pk'))return;const all=[...s.options],many=all.length>12,w=document.createElement('div');w.id='pk';w.setAttribute('role','dialog');w.setAttribute('aria-label',pkTitle(s));
+  const list=()=>{let h='',g=null;for(const o of all){const pg=o.parentElement.tagName==='OPTGROUP'?o.parentElement.label:null;if(pg!==g){g=pg;if(g)h+=`<div class="pkg">${esc(g)}</div>`}h+=`<button type="button" class="pki${o.selected?' on':''}" data-i="${o.index}" ${o.disabled?'disabled':''}><span>${esc(o.textContent.trim())}</span>${o.selected?'<b aria-hidden="true">✓</b>':''}</button>`}return h};
+  w.innerHTML=`<div class="pkb"></div><div class="pks"><div class="pkhd"><i class="pkgr"></i><b>${esc(pkTitle(s))}</b><button type="button" class="pkx" aria-label="Fermer">✕</button></div>${many?'<input type="search" class="pkq" placeholder="Rechercher…" autocomplete="off">':''}<div class="pkl">${list()}</div></div>`;
+  document.body.appendChild(w);document.documentElement.classList.add('pkon');requestAnimationFrame(()=>w.classList.add('in'));
+  const close=()=>{w.classList.remove('in');document.documentElement.classList.remove('pkon');setTimeout(()=>w.remove(),220)};
+  w.querySelector('.pkb').onclick=close;w.querySelector('.pkx').onclick=close;
+  w.querySelector('.pkl').addEventListener('click',e=>{const b=e.target.closest('.pki');if(!b||b.disabled)return;const i=+b.dataset.i;if(s.selectedIndex!==i){s.selectedIndex=i;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))}close()});
+  const cur=w.querySelector('.pki.on');if(cur)cur.scrollIntoView({block:'center'});
+  const q=w.querySelector('.pkq');if(q)q.oninput=()=>{const n=pkN(q.value);w.querySelectorAll('.pki').forEach(b=>b.hidden=!!n&&!pkN(b.textContent).includes(n));w.querySelectorAll('.pkg').forEach(g=>{let e=g.nextElementSibling,any=false;while(e&&!e.classList.contains('pkg')){if(!e.hidden)any=true;e=e.nextElementSibling}g.hidden=!any})};
+  // glisser vers le bas pour fermer
+  let y0=null;const sh=w.querySelector('.pks');sh.addEventListener('touchstart',e=>{if(e.target.closest('.pkl')&&w.querySelector('.pkl').scrollTop>0){y0=null;return}y0=e.touches[0].clientY},{passive:true});sh.addEventListener('touchend',e=>{if(y0!=null&&e.changedTouches[0].clientY-y0>70)close();y0=null},{passive:true});
+  addEventListener('hashchange',close,{once:true})}
+function pkScan(r){(r||document).querySelectorAll('select:not(.pkh)').forEach(pkEnh)}
+new MutationObserver(m=>{for(const x of m)for(const n of x.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='SELECT')pkEnh(n);else if(n.querySelector&&n.querySelector('select'))pkScan(n)}}).observe(document.documentElement,{childList:true,subtree:true});
 
 function bgB(el,ic,lab){if(!el)return;const a=el.querySelector('.ic'),b=el.querySelector('small');if(a)a.textContent=ic;if(b)b.textContent=lab}
 function bgMini(v){st.bgmini=v?1:0;const pn=document.getElementById('bgpn');if(v&&pn)pn.hidden=true;save();bgUI()}
@@ -3057,7 +3117,7 @@ document.addEventListener('click',e=>{const l=e.target.closest('a[href^="#"]');i
 (async()=>{v.innerHTML='<p class="mut">Chargement du Coran...</p>';
   try{const [m,c]=await Promise.all([fetch('main.json').then(r=>r.json()),fetch('cov.json').then(r=>r.json())]);D=m;V=D.vocab;N=V.length;TOT=D.tot;COMB=c}
   catch(e){v.innerHTML='<p>Impossible de charger les données du Coran.</p>';return}
-  addEventListener('hashchange',()=>{try{sandOut()}catch(e){}route();curH=location.hash||'#accueil';restoreY();try{sandIn()}catch(e){}});route();curH=location.hash||'#accueil';try{apAp()}catch(e){}try{bgUI();if(st.bgfol)bgFolLoop()}catch(e){}
+  addEventListener('hashchange',()=>{try{sandOut()}catch(e){}route();curH=location.hash||'#accueil';restoreY();try{sandIn()}catch(e){}});route();curH=location.hash||'#accueil';try{apAp();pkScan()}catch(e){}try{bgUI();if(st.bgfol)bgFolLoop()}catch(e){}
   try{if(ONSITE&&!STANDALONE&&/[?&]i=1/.test(location.search))setTimeout(installSheet,800)}catch(e){}
   try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com'))navigator.serviceWorker.register('sw.js').then(()=>setTimeout(offAuto,4000)).catch(()=>{})}catch(e){}})();
 }
