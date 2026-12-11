@@ -91,12 +91,22 @@ function admAuth(PDO $pdo): void {
 function admToken(PDO $pdo): string { $t = bin2hex(random_bytes(32)); $pdo->prepare('INSERT INTO mf_adm (th) VALUES (?)')->execute([hash('sha256', $t)]); return $t; }
 // Résumé d'une progression : diplômes d'arabe, sourates récitées par cœur, badges, jours d'activité
 function summ(?string $js): array {
-  $st = $js ? json_decode($js, true) : null; if (!is_array($st)) return ['lv' => [], 'rc' => [], 'bd' => 0, 'days' => 0, 'pts' => 0];
-  $lv = []; foreach (($st['lvl'] ?? []) as $k => $x) if (is_array($x) && ($x['how'] ?? '') === 'exam') $lv[] = (string)$k;
+  $st = $js ? json_decode($js, true) : null; if (!is_array($st)) return ['lv' => [], 'rc' => [], 'bd' => 0, 'days' => 0, 'pts' => 0, 'hr' => 0, 'tj' => 0, 'gr' => 0];
+  $lv = []; foreach (($st['lvl'] ?? []) as $k => $x) if (is_array($x) && in_array($x['how'] ?? '', ['exam', 'eq'], true)) $lv[] = (string)$k;
   $rc = array_map('intval', array_keys(is_array($st['rcd'] ?? null) ? $st['rcd'] : []));
-  return ['lv' => $lv, 'rc' => $rc, 'bd' => count((array)($st['bd'] ?? [])), 'days' => count((array)($st['days'] ?? [])), 'pts' => (int)($st['pt']['t'] ?? 0)];
+  $les = fn(string $p) => count(array_filter(array_keys((array)($st['les'] ?? [])), fn($k) => str_starts_with((string)$k, $p . '-') && (($st['les'][$k]['b'] ?? 0) > 0)));
+  return ['lv' => $lv, 'rc' => $rc, 'bd' => count((array)($st['bd'] ?? [])), 'days' => count((array)($st['days'] ?? [])), 'pts' => (int)($st['pt']['t'] ?? 0), 'hr' => count((array)($st['hread'] ?? [])), 'tj' => $les('tj'), 'gr' => $les('gr')];
 }
 const CATS = ['idee' => 'Idée', 'bug' => 'Problème', 'question' => 'Question', 'doua' => 'Demande de doua', 'autre' => 'Autre'];
+// Avatars mérités : condition vérifiée sur la progression enregistrée
+const AVMER = ['ara' => ['lv', 1], 'arb' => ['lv', 2], 'arc' => ['lv', 3], 'ard' => ['lv', 4], 'are' => ['lv', 5], 'arf' => ['lv', 6], 'arg' => ['all', 0],
+  'qra' => ['rc', 1], 'qrb' => ['rc', 5], 'qrc' => ['rc', 10], 'qrd' => ['rc', 37], 'qre' => ['rc', 57], 'qrf' => ['rc', 114],
+  'hia' => ['hr', 1], 'hib' => ['hr', 10], 'hic' => ['hr', 25], 'hid' => ['hr', 40], 'hie' => ['hr', 59], 'kamil' => ['kamil', 0]];
+function meritOk(array $x, string $k): bool {
+  [$t, $n] = AVMER[$k]; $ar = count($x['lv']) >= 6 && $x['tj'] >= 13 && $x['gr'] >= 15;
+  if ($t === 'lv') return count($x['lv']) >= $n; if ($t === 'rc') return count($x['rc']) >= $n; if ($t === 'hr') return $x['hr'] >= $n;
+  if ($t === 'all') return $ar; return $ar && count($x['rc']) >= 114 && $x['hr'] >= 59;
+}
 const AVK = ['khatam', 'hilal', 'miftah', 'fanous', 'qubba', 'minar', 'mihrab', 'rosace', 'mashr', 'rahle', 'sibha', 'kaaba', 'noeud', 'zellij', 'qibla', 'mim'];
 
 switch ($a) {
@@ -204,7 +214,11 @@ case 'avatar': {
   limit($pdo, 'av', 60, 3600);
   $u = auth($pdo); $av = (string)($in['av'] ?? '');
   if ($av !== '' && !preg_match('/^([a-z]{3,6})-([0-7])$/', $av, $m)) fail('Avatar inconnu');
-  if ($av !== '' && !in_array($m[1], AVK, true)) fail('Avatar inconnu');
+  if ($av !== '' && !in_array($m[1], AVK, true) && !isset(AVMER[$m[1]])) fail('Avatar inconnu');
+  if ($av !== '' && isset(AVMER[$m[1]])) {
+    $g = $pdo->prepare('SELECT state FROM mf_progress WHERE user_id = ?'); $g->execute([$u['id']]);
+    if (!meritOk(summ($g->fetchColumn() ?: null), $m[1])) fail('Cet avatar n\'est pas encore débloqué');
+  }
   $pdo->prepare('UPDATE mf_users SET av = ? WHERE id = ?')->execute([$av, $u['id']]);
   out(['ok' => true, 'av' => $av]);
 }

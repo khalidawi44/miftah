@@ -20,7 +20,35 @@ zellij:['Zellige','<g fill="none" stroke="currentColor" stroke-width="2.6" strok
 qibla:['Boussole de la qibla','<g fill="none" stroke="currentColor" stroke-width="2.6"><circle r="21"/><circle r="2"/></g><path fill="currentColor" d="M0,-18L5,0L0,4L-5,0z"/><path fill="currentColor" opacity=".45" d="M0,18L5,0L0,-4L-5,0z"/><rect x="-3" y="-27" width="6" height="6" fill="currentColor"/>'],
 mim:['Lettre mîm','<text y="12" text-anchor="middle" font-family="Amiri,serif" font-weight="700" font-size="44" fill="currentColor">م</text>']};
 const AVK=Object.keys(AVS);
-function avSvg(av,sz){const m=/^([a-z]{3,6})-([0-7])$/.exec(av||'');const k=m&&AVS[m[1]]?m[1]:'',c=m?+m[2]:0;sz=sz||40;
+// ---------- Avatars mérités : ils se débloquent avec les diplômes et les progrès, domaine par domaine
+const dipN=()=>ABLV.filter(([n])=>HASDIP(n)).length,rcN=()=>RCS().length,hrN=()=>(st.hread||[]).length,HTOT=59;
+const AVD={ar:['L\'arabe du Coran','#1f4fb8','arabe'],qr:['La récitation du Coran','#0f6b4f','reciter'],hi:['L\'histoire de l\'islam','#7a4e10','religion'],km:['Le parcours complet','#5a1840','']};
+const AVT=(t,sz)=>`<text y="${sz?10:12}" text-anchor="middle" font-family="Amiri,serif" font-weight="700" font-size="${sz||34}" fill="currentColor">${t}</text>`;
+const AVM=[
+ ['ara','ar',1,'Alif','1 diplôme d\'arabe',()=>dipN()>=1,AVT('ا',44)],
+ ['arb','ar',2,'Les lettres','2 diplômes d\'arabe',()=>dipN()>=2,AVT('أ ب',30)],
+ ['arc','ar',3,'Lis !','3 diplômes d\'arabe',()=>dipN()>=3,AVT('اقرأ',26)],
+ ['ard','ar',4,'Tajwîd','4 diplômes d\'arabe',()=>dipN()>=4,AVT('تجويد',20)],
+ ['are','ar',5,'Grammaire','5 diplômes d\'arabe',()=>dipN()>=5,AVT('نحو',28)],
+ ['arf','ar',6,'Diplômé','les 6 diplômes d\'arabe',()=>dipN()>=6,AVT('لغة',28)],
+ ['arg','ar',7,'Clé du Coran','les 6 diplômes, toutes les règles de lecture et toute la grammaire',()=>dipN()>=6&&nLes('tj')>=13&&nLes('gr')>=15,AVT('مفتاح',20)],
+ ['qra','qr',1,'Première lumière','1 sourate récitée par cœur',()=>rcN()>=1,AVS.fanous[1]],
+ ['qrb','qr',2,'Lanterne allumée','5 sourates par cœur',()=>rcN()>=5,'<circle r="20" fill="currentColor" opacity=".18"/>'+AVS.fanous[1]],
+ ['qrc','qr',3,'Mihrab','10 sourates par cœur',()=>rcN()>=10,AVS.mihrab[1]],
+ ['qrd','qr',4,'Coupole','37 sourates par cœur',()=>rcN()>=37,AVS.qubba[1]],
+ ['qre','qr',5,'Minaret','57 sourates par cœur (la moitié)',()=>rcN()>=57,AVS.minar[1]],
+ ['qrf','qr',6,'Hâfiz du Coran','les 114 sourates par cœur',()=>rcN()>=114,AVS.rahle[1]+AVT('حافظ',13).replace('y="10"','y="-17"')],
+ ['hia','hi',1,'Parchemin','1 fiche d\'histoire lue',()=>hrN()>=1,'<g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M-14,-18h24a5,5 0 0 1 0,10h-4v26a5,5 0 0 1-5,5h-21a5,5 0 0 1 0-10h4v-26a5,5 0 0 1 5-5z"/><path d="M-6,-6h12M-6,1h12M-6,8h9"/></g>'],
+ ['hib','hi',2,'Sablier','10 fiches d\'histoire',()=>hrN()>=10,'<g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M-14,-22h28M-14,22h28M-11,-22c0,14 22,14 22,22c0,8 -22,8 -22,22M11,-22c0,14 -22,14 -22,22c0,8 22,8 22,22"/></g><path d="M-6,16h12l-6,-7z" fill="currentColor"/>'],
+ ['hic','hi',3,'Astrolabe','25 fiches d\'histoire',()=>hrN()>=25,'<g fill="none" stroke="currentColor" stroke-width="2.6"><circle r="19"/><circle r="12"/><path d="M-19,0h38M0,-19v38M-13,-13l26,26"/><circle cy="-24" r="3.5"/></g>'],
+ ['hid','hi',4,'Bibliothèque','40 fiches d\'histoire',()=>hrN()>=40,'<g fill="currentColor"><rect x="-18" y="-16" width="7" height="32" rx="1"/><rect x="-9" y="-12" width="6" height="28" rx="1"/><rect x="-1" y="-18" width="7" height="34" rx="1"/><rect x="8" y="-14" width="6" height="30" rx="1" transform="rotate(10 11 16)"/></g><rect x="-21" y="17" width="42" height="3" fill="currentColor"/>'],
+ ['hie','hi',5,'Gardien de la mémoire','toutes les fiches d\'histoire',()=>hrN()>=HTOT,AVS.rosace[1]],
+ ['kamil','km',1,'Kâmil : tout accompli','les trois parcours terminés',()=>dipN()>=6&&nLes('tj')>=13&&nLes('gr')>=15&&rcN()>=114&&hrN()>=HTOT,AVS.miftah[1]]];
+const AVMK=Object.fromEntries(AVM.map(a=>[a[0],a]));
+function avMerit(k,sz){const a=AVMK[k],dom=AVD[a[1]],max=AVM.filter(x=>x[1]===a[1]).length,f=a[2]/max,fin=a[2]===max;
+  const ring=f<.34?'#b87333':f<.67?'#c9ced6':'#d4a83a',rays=fin?[...Array(16)].map((_,i)=>{const t=i*Math.PI/8;return `<path d="M${(26*Math.cos(t)).toFixed(1)},${(26*Math.sin(t)).toFixed(1)}L${(31*Math.cos(t+.1)).toFixed(1)},${(31*Math.sin(t+.1)).toFixed(1)}L${(31*Math.cos(t-.1)).toFixed(1)},${(31*Math.sin(t-.1)).toFixed(1)}z" fill="#f6dc8a"/>`}).join(''):'';
+  return `<svg class="avt" width="${sz}" height="${sz}" viewBox="-32 -32 64 64" aria-hidden="true">${rays}<circle r="${fin?25.5:31}" fill="${dom[1]}" stroke="${ring}" stroke-width="${fin?2.5:3}"/>${f>=.67?`<circle r="${fin?22.5:27.5}" fill="none" stroke="${ring}" stroke-width="1" opacity=".8"/>`:''}<g style="color:${f<.34?'#f1c9a5':f<.67?'#eef1f6':'#f6dc8a'}" transform="scale(${fin?.68:.78})">${a[6]}</g></svg>`}
+function avSvg(av,sz){const m=/^([a-z]{3,6})-([0-7])$/.exec(av||'');if(m&&AVMK[m[1]])return avMerit(m[1],sz||40);const k=m&&AVS[m[1]]?m[1]:'',c=m?+m[2]:0;sz=sz||40;
   if(!k)return `<svg class="avt" width="${sz}" height="${sz}" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="31" fill="#1d2a5c" stroke="#d4a83a" stroke-width="2"/><g style="color:#f6dc8a" transform="scale(.8)">${AVS.miftah[1]}</g></svg>`;
   return `<svg class="avt" width="${sz}" height="${sz}" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="31" fill="${AVC[c]}" stroke="#d4a83a" stroke-width="2"/><g style="color:${c===5?'#fff8e6':'#f6dc8a'}" transform="scale(.82)">${AVS[k][1]}</g></svg>`}
 const API='../serveur/api.php';
