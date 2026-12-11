@@ -62,6 +62,10 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_codes (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, kind VARCHAR(8) NOT NULL, email VARCHAR(190) NOT NULL, ch CHAR(64) NOT NULL, exp DATETIME NOT NULL, tries TINYINT NOT NULL DEFAULT 0, INDEX (user_id, kind)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '4')");
   }
+  if ($ver < 5) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_trend (wk CHAR(8) NOT NULL, kind CHAR(1) NOT NULL, item VARCHAR(60) NOT NULL, n INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (wk, kind, item), INDEX (wk, kind, n)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '5')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = $_GET['a'] ?? '';
@@ -393,6 +397,20 @@ case 'push_sub': {
   $pdo->prepare('INSERT INTO mf_push (eh, ep, p256dh, auth, user_id) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth), user_id = COALESCE(VALUES(user_id), user_id)')->execute([$eh, $ep, $p, $au, $u['id'] ?? null]);
   out(['ok' => true]);
 }
+case 'hit': {
+  limit($pdo, 'hit', 300, 3600); $wk = week();
+  $r = (string)($in['r'] ?? ''); $su = (int)($in['s'] ?? 0);
+  $q = $pdo->prepare('INSERT INTO mf_trend (wk, kind, item, n) VALUES (?, ?, ?, 1) ON DUPLICATE KEY UPDATE n = n + 1');
+  if ($r !== '' && preg_match('~^[\w:./-]{2,60}$~', $r)) $q->execute([$wk, 'r', $r]);
+  if ($su >= 1 && $su <= 114) $q->execute([$wk, 's', (string)$su]);
+  if (random_int(1, 200) === 1) $pdo->prepare('DELETE FROM mf_trend WHERE wk < ?')->execute([gmdate('o-\WW', time() - 70 * 86400)]);
+  out(['ok' => true]);
+}
+case 'trends': {
+  header('Cache-Control: public, max-age=600'); $wk = week();
+  $g = function (string $k) use ($pdo, $wk) { $s = $pdo->prepare('SELECT item, n FROM mf_trend WHERE wk = ? AND kind = ? ORDER BY n DESC LIMIT 10'); $s->execute([$wk, $k]); return array_map(fn($x) => [$x['item'], (int)$x['n']], $s->fetchAll()); };
+  out(['ok' => true, 'week' => $wk, 'rec' => $g('r'), 'sur' => $g('s')]);
+}
 case 'inbox': {
   $u = auth($pdo);
   $s = $pdo->prepare('SELECT id, cat, body, created, status, reply, replied FROM mf_messages WHERE user_id = ? ORDER BY id DESC LIMIT 50'); $s->execute([$u['id']]);
@@ -493,7 +511,7 @@ case 'adm_user': {
     $pdo->prepare('DELETE FROM mf_users WHERE id = ?')->execute([$id]); out(['ok' => true]);
   }
   $x = summ($u['state']); $stj = $u['state'] ? json_decode($u['state'], true) : []; unset($u['state']);
-  $x['pref'] = $stj['pref'] ?? null; $x['words'] = is_array($stj['c'] ?? null) ? count(array_filter($stj['c'], fn($c) => is_array($c) && ($c['b'] ?? 0) >= 2)) : 0; $x['streakDays'] = count((array)($stj['days'] ?? []));
+  $x['pref'] = $stj['pref'] ?? null; $x['dname'] = mb_substr((string)($stj['dname'] ?? ''), 0, 60); $x['words'] = is_array($stj['c'] ?? null) ? count(array_filter($stj['c'], fn($c) => is_array($c) && ($c['b'] ?? 0) >= 2)) : 0; $x['streakDays'] = count((array)($stj['days'] ?? []));
   $pc = $pdo->prepare('SELECT COUNT(*) FROM mf_push WHERE user_id = ?'); $pc->execute([$id]); $x['push'] = (int)$pc->fetchColumn();
   $d = $pdo->prepare('SELECT d FROM mf_days WHERE user_id = ? AND d >= (CURDATE() - INTERVAL 89 DAY) ORDER BY d'); $d->execute([$id]);
   $w = $pdo->prepare('SELECT wk, n FROM mf_points WHERE user_id = ? ORDER BY wk DESC LIMIT 12'); $w->execute([$id]);
