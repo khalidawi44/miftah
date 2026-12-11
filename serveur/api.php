@@ -44,7 +44,7 @@ function newToken(PDO $pdo, int $uid): string {
 function auth(PDO $pdo): array {
   $hd = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
   if (!preg_match('/^Bearer ([a-f0-9]{64})$/', $hd, $m)) fail('Non connecté', 401);
-  $s = $pdo->prepare('SELECT u.id, u.pseudo FROM mf_sessions s JOIN mf_users u ON u.id = s.user_id WHERE s.th = ?');
+  $s = $pdo->prepare('SELECT u.id, u.pseudo FROM mf_sessions s JOIN mf_users u ON u.id = s.user_id WHERE s.th = ? AND s.created > (NOW() - INTERVAL 180 DAY)');
   $s->execute([hash('sha256', $m[1])]);
   $u = $s->fetch(); if (!$u) fail('Session expirée', 401);
   return $u;
