@@ -4,5 +4,5 @@ return [
   'dsn'     => 'mysql:host=localhost;dbname=NOM_DE_LA_BASE;charset=utf8mb4',
   'user'    => 'UTILISATEUR_MYSQL',
   'pass'    => 'MOT_DE_PASSE_MYSQL',
-  'origins' => ['https://khalidawi44.github.io'],
+  'origins' => ['https://miftahcoran.fr', 'https://www.miftahcoran.fr', 'https://khalidawi44.github.io'],
 ];

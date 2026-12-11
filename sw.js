@@ -2,10 +2,10 @@
 // - V : la coquille de l'appli (index.html…), renouvelée à chaque version.
 // - D : les données (Coran, traduction, images, polices…), gardées d'une version à l'autre.
 // - A : l'audio téléchargé pour l'écoute hors ligne.  - U : les dessins envoyés dans « Composer ».
-const V='miftah-v87',D='miftah-data',A='miftah-audio',U='miftah-user';
-const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-180.png','main.json','cov.json','lib/jspdf.umd.min.js','offline.json'];
+const V='miftah-v88',D='miftah-data',A='miftah-audio',U='miftah-user';
+const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-180.png','logo.svg','main.json','cov.json','lib/jspdf.umd.min.js','offline.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^miftah-v\d+$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.open(D).then(c=>Promise.all(['icon-192.png','icon-180.png','icon-512.png','icon-maskable-512.png','favicon.ico','og.png','qr.png'].map(u=>c.delete(new URL(u,self.registration.scope).href,{ignoreSearch:true})))).catch(()=>{}).then(()=>caches.keys()).then(k=>Promise.all(k.filter(x=>/^miftah-v\d+$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const FONT=/^https:\/\/fonts\.(googleapis|gstatic)\.com$/,AUDIO=/^https:\/\/(everyayah\.com|cdn\.mp3quran\.net)$/;
 const fresh=new Set();
 function timeout(p,ms){return new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('lent')),ms);p.then(r=>{clearTimeout(t);res(r)},e=>{clearTimeout(t);rej(e)})})}

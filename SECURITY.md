@@ -7,6 +7,6 @@ Miftâh est un site statique (HTML, CSS, JavaScript, fichiers JSON) hébergé su
 - Une politique de sécurité du contenu (CSP) limite les scripts au code de l'application.
 - Seul le propriétaire du dépôt peut modifier le code publié. Les contributions extérieures passent par une demande de fusion qu'il doit accepter.
 
-Version officielle : https://khalidawi44.github.io/miftah/
+Version officielle : https://miftahcoran.fr/
 
 Signaler une faille : fabrice.doucet44@gmail.com (merci de ne pas la publier avant correction).
