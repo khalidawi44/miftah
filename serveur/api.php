@@ -54,6 +54,13 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_push (eh CHAR(64) PRIMARY KEY, ep TEXT NOT NULL, p256dh VARCHAR(140) NOT NULL, auth VARCHAR(60) NOT NULL, user_id INT UNSIGNED NULL, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '3')");
   }
+  if ($ver < 4) {
+    $cols = array_column($pdo->query('SHOW COLUMNS FROM mf_users')->fetchAll(), 'Field');
+    if (!in_array('email', $cols, true)) $pdo->exec('ALTER TABLE mf_users ADD email VARCHAR(190) NULL, ADD UNIQUE KEY uq_email (email)');
+    if (!in_array('email_ok', $cols, true)) $pdo->exec('ALTER TABLE mf_users ADD email_ok TINYINT NOT NULL DEFAULT 0');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_codes (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, kind VARCHAR(8) NOT NULL, email VARCHAR(190) NOT NULL, ch CHAR(64) NOT NULL, exp DATETIME NOT NULL, tries TINYINT NOT NULL DEFAULT 0, INDEX (user_id, kind)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '4')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = $_GET['a'] ?? '';
@@ -141,6 +148,49 @@ function pushOne(array $v, array $sub, string $payload): int {
     CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: normal', 'Authorization: vapid t=' . vapidJwt($v, $aud) . ', k=' . $v['pub']]]);
   curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); return $code;
 }
+// ---------- E-mails (codes de confirmation, mot de passe oublié) : SMTP Hostinger si réglé, sinon mail() de PHP
+function emailN(string $e): string { return mb_strtolower(trim($e)); }
+function emailOk(string $e): bool { return strlen($e) <= 190 && (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
+function emailMask(string $e): string { [$a, $d] = array_pad(explode('@', $e, 2), 2, ''); return mb_substr($a, 0, 2) . str_repeat('•', max(1, mb_strlen($a) - 2)) . '@' . $d; }
+function mimeH(string $s): string { return '=?UTF-8?B?' . base64_encode($s) . '?='; }
+function mailBuild(string $from, string $to, string $subj, string $text, string $html, string $b): string {
+  return "From: " . mimeH('Miftâh') . " <$from>\r\nTo: <$to>\r\nSubject: " . mimeH($subj) . "\r\nDate: " . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@miftahcoran.fr>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"\r\n\r\n"
+    . "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text)) . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$b--\r\n";
+}
+function smtpSend(array $c, string $to, string $subj, string $text, string $html): bool {
+  $port = (int)($c['port'] ?? 465); $fp = @stream_socket_client(($port === 465 ? 'ssl://' : 'tcp://') . $c['host'] . ':' . $port, $en, $es, 15); if (!$fp) return false;
+  stream_set_timeout($fp, 15);
+  $rd = function () use ($fp) { $d = ''; while (($l = fgets($fp, 1024)) !== false) { $d .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $d; };
+  $cmd = function (string $x, int $ok) use ($fp, $rd) { fwrite($fp, $x . "\r\n"); return (int)substr($rd(), 0, 3) === $ok; };
+  $rd(); $ok = $cmd('EHLO miftahcoran.fr', 250) && $cmd('AUTH LOGIN', 334) && $cmd(base64_encode($c['user']), 334) && $cmd(base64_encode($c['pass']), 235)
+    && $cmd('MAIL FROM:<' . $c['user'] . '>', 250) && $cmd('RCPT TO:<' . $to . '>', 250) && $cmd('DATA', 354);
+  if ($ok) { $m = mailBuild($c['user'], $to, $subj, $text, $html, 'b' . bin2hex(random_bytes(8))); $m = preg_replace('/^\./m', '..', $m); fwrite($fp, $m . "\r\n.\r\n"); $ok = (int)substr($rd(), 0, 3) === 250; $cmd('QUIT', 221); }
+  fclose($fp); return $ok;
+}
+function sendMail(PDO $pdo, string $to, string $subj, string $text, string $html): bool {
+  $c = cfgGet($pdo, 'smtp'); if ($c && !empty($c['host']) && !empty($c['user']) && !empty($c['pass'])) return smtpSend($c, $to, $subj, $text, $html);
+  $b = 'b' . bin2hex(random_bytes(8)); $full = mailBuild('no-reply@miftahcoran.fr', $to, $subj, $text, $html, $b);
+  [$hd, $body] = explode("\r\n\r\n", $full, 2); $hd = preg_replace('/^(To|Subject):.*\r\n/m', '', $hd);
+  return @mail($to, mimeH($subj), $body, $hd, '-fno-reply@miftahcoran.fr');
+}
+function codeMail(string $code, string $why): array {
+  $t = "Assalâmou ʿalaykoum,\n\nVoici ton code Miftâh pour $why : $code\n\nIl est valable 30 minutes. Si tu n'as rien demandé, ignore ce message.\n\nMiftâh, la clé du Coran\nhttps://miftahcoran.fr";
+  $h = '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#141a2e"><p style="font-size:20px;font-weight:bold;color:#1d2a5c;margin:0 0 16px">Miftâh · la clé du Coran</p><p>Assalâmou ʿalaykoum,</p><p>Voici ton code pour ' . htmlspecialchars($why) . ' :</p><p style="font-size:34px;font-weight:bold;letter-spacing:8px;text-align:center;background:#f6efe0;border:2px solid #c99a2e;border-radius:12px;padding:14px">' . $code . '</p><p style="color:#6b7190;font-size:14px">Il est valable 30 minutes. Si tu n\'as rien demandé, ignore ce message.</p><p style="color:#6b7190;font-size:13px"><a href="https://miftahcoran.fr" style="color:#1d2a5c">miftahcoran.fr</a></p></div>';
+  return [$t, $h];
+}
+function newCode(PDO $pdo, int $uid, string $kind, string $email, string $why): bool {
+  $pdo->prepare('DELETE FROM mf_codes WHERE user_id = ? AND kind = ?')->execute([$uid, $kind]);
+  $code = (string)random_int(100000, 999999);
+  $pdo->prepare('INSERT INTO mf_codes (user_id, kind, email, ch, exp) VALUES (?, ?, ?, ?, NOW() + INTERVAL 30 MINUTE)')->execute([$uid, $kind, $email, hash('sha256', $uid . ':' . $code)]);
+  [$t, $h] = codeMail($code, $why); return sendMail($pdo, $email, 'Ton code Miftâh : ' . $code, $t, $h);
+}
+function useCode(PDO $pdo, int $uid, string $kind, string $code): ?string {
+  $s = $pdo->prepare('SELECT id, email, ch, tries FROM mf_codes WHERE user_id = ? AND kind = ? AND exp > NOW()'); $s->execute([$uid, $kind]); $r = $s->fetch();
+  if (!$r) fail('Code expiré : demande un nouveau code');
+  if ((int)$r['tries'] >= 5) fail('Trop d\'essais : demande un nouveau code', 429);
+  if (!hash_equals($r['ch'], hash('sha256', $uid . ':' . preg_replace('/\D/', '', $code)))) { $pdo->prepare('UPDATE mf_codes SET tries = tries + 1 WHERE id = ?')->execute([$r['id']]); fail('Code incorrect'); }
+  $pdo->prepare('DELETE FROM mf_codes WHERE id = ?')->execute([$r['id']]); return $r['email'];
+}
 const CATS = ['idee' => 'Idée', 'bug' => 'Problème', 'question' => 'Question', 'doua' => 'Demande de doua', 'autre' => 'Autre'];
 // Avatars mérités : condition vérifiée sur la progression enregistrée
 const AVMER = ['ara' => ['lv', 1], 'arb' => ['lv', 2], 'arc' => ['lv', 3], 'ard' => ['lv', 4], 'are' => ['lv', 5], 'arf' => ['lv', 6], 'arg' => ['all', 0],
@@ -160,24 +210,72 @@ case 'register': {
   if (!preg_match('/^[\p{L}\p{N}_ .\-]{3,20}$/u', $p)) fail('Nom d\'utilisateur : 3 à 20 lettres, chiffres, espace, point, tiret');
   $n = norm($p);
   foreach (BAD as $b) if (str_contains($n, $b)) fail('Ce nom d\'utilisateur n\'est pas accepté');
+  $em = emailN((string)($in['email'] ?? '')); if (!emailOk($em)) fail('Adresse e-mail invalide');
   $pw = (string)($in['pass'] ?? '');
   if (mb_strlen($pw) < 8) fail('Mot de passe : 8 caractères au moins');
   if (mb_strlen($pw) > 200) fail('Mot de passe trop long');
+  $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE email = ? AND email_ok = 1'); $c->execute([$em]); if ($c->fetchColumn()) fail('Cette adresse e-mail a déjà un compte : utilise « Mot de passe oublié »');
+  $pdo->prepare('UPDATE mf_users SET email = NULL WHERE email = ? AND email_ok = 0')->execute([$em]);
   try {
-    $pdo->prepare('INSERT INTO mf_users (pseudo, pseudo_n, code_hash) VALUES (?, ?, ?)')->execute([$p, $n, password_hash($pw, PASSWORD_DEFAULT)]);
+    $pdo->prepare('INSERT INTO mf_users (pseudo, pseudo_n, code_hash, email, email_ok) VALUES (?, ?, ?, ?, 0)')->execute([$p, $n, password_hash($pw, PASSWORD_DEFAULT), $em]);
   } catch (PDOException $e) { fail('Ce nom d\'utilisateur est déjà pris'); }
   $uid = (int)$pdo->lastInsertId();
-  out(['ok' => true, 'pseudo' => $p, 'token' => newToken($pdo, $uid)]);
+  $sent = newCode($pdo, $uid, 'verify', $em, 'confirmer ton adresse e-mail');
+  out(['ok' => true, 'verify' => true, 'pseudo' => $p, 'email' => emailMask($em), 'sent' => $sent]);
+}
+case 'verify': {
+  limit($pdo, 'verify', 20, 900);
+  $s = $pdo->prepare('SELECT id, pseudo FROM mf_users WHERE pseudo_n = ?'); $s->execute([norm((string)($in['pseudo'] ?? ''))]); $u = $s->fetch();
+  if (!$u) fail('Compte introuvable');
+  $em = useCode($pdo, (int)$u['id'], 'verify', (string)($in['code'] ?? ''));
+  try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
+}
+case 'resend': {
+  limit($pdo, 'resend', 4, 3600);
+  $s = $pdo->prepare('SELECT id, email, email_ok FROM mf_users WHERE pseudo_n = ?'); $s->execute([norm((string)($in['pseudo'] ?? ''))]); $u = $s->fetch();
+  if (!$u || !$u['email'] || (int)$u['email_ok']) fail('Rien à confirmer pour ce compte');
+  out(['ok' => true, 'sent' => newCode($pdo, (int)$u['id'], 'verify', $u['email'], 'confirmer ton adresse e-mail'), 'email' => emailMask($u['email'])]);
+}
+case 'forgot': {
+  limit($pdo, 'forgot', 5, 3600);
+  $em = emailN((string)($in['email'] ?? '')); if (!emailOk($em)) fail('Adresse e-mail invalide');
+  $s = $pdo->prepare('SELECT id FROM mf_users WHERE email = ? AND email_ok = 1'); $s->execute([$em]); $id = $s->fetchColumn();
+  if ($id) newCode($pdo, (int)$id, 'reset', $em, 'choisir un nouveau mot de passe');
+  out(['ok' => true]);
+}
+case 'reset': {
+  limit($pdo, 'reset', 15, 900);
+  $em = emailN((string)($in['email'] ?? '')); $s = $pdo->prepare('SELECT id, pseudo FROM mf_users WHERE email = ? AND email_ok = 1'); $s->execute([$em]); $u = $s->fetch();
+  if (!$u) fail('Code incorrect');
+  $np = (string)($in['pass'] ?? ''); if (mb_strlen($np) < 8) fail('Nouveau mot de passe : 8 caractères au moins');
+  useCode($pdo, (int)$u['id'], 'reset', (string)($in['code'] ?? ''));
+  $pdo->prepare('UPDATE mf_users SET code_hash = ? WHERE id = ?')->execute([password_hash($np, PASSWORD_DEFAULT), $u['id']]);
+  $pdo->prepare('DELETE FROM mf_sessions WHERE user_id = ?')->execute([$u['id']]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
+}
+case 'email_set': {
+  limit($pdo, 'emset', 5, 3600); $u = auth($pdo);
+  $em = emailN((string)($in['email'] ?? '')); if (!emailOk($em)) fail('Adresse e-mail invalide');
+  $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE email = ? AND email_ok = 1 AND id <> ?'); $c->execute([$em, $u['id']]); if ($c->fetchColumn()) fail('Cette adresse e-mail a déjà un compte');
+  out(['ok' => true, 'sent' => newCode($pdo, (int)$u['id'], 'email', $em, 'confirmer ton adresse e-mail'), 'email' => emailMask($em)]);
+}
+case 'email_verify': {
+  limit($pdo, 'emver', 20, 900); $u = auth($pdo);
+  $em = useCode($pdo, (int)$u['id'], 'email', (string)($in['code'] ?? ''));
+  try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
+  out(['ok' => true, 'email' => emailMask($em)]);
 }
 case 'login': {
   limit($pdo, 'login', 10, 900);
   $n = norm((string)($in['pseudo'] ?? ''));
   $pw = (string)($in['pass'] ?? $in['code'] ?? '');
-  $s = $pdo->prepare('SELECT id, pseudo, code_hash FROM mf_users WHERE pseudo_n = ?'); $s->execute([$n]);
+  $s = $pdo->prepare('SELECT id, pseudo, code_hash, email, email_ok FROM mf_users WHERE pseudo_n = ? OR (email = ? AND email_ok = 1)'); $s->execute([$n, emailN((string)($in['pseudo'] ?? ''))]);
   $u = $s->fetch();
   // Les premiers comptes avaient un code de 12 caractères : on l'accepte aussi sans majuscules ni espaces
   $ok = $u && (password_verify($pw, $u['code_hash']) || password_verify(strtolower(preg_replace('/[^a-z0-9]/i', '', $pw)), $u['code_hash']));
   if (!$ok) fail('Nom d\'utilisateur ou mot de passe incorrect', 403);
+  if ($u['email'] && !(int)$u['email_ok']) { out(['ok' => false, 'verify' => true, 'pseudo' => $u['pseudo'], 'email' => emailMask($u['email']), 'err' => 'Confirme d\'abord ton adresse e-mail avec le code reçu']); }
   out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
 }
 case 'pass': {
@@ -193,10 +291,10 @@ case 'me': {
   $u = auth($pdo);
   $pdo->prepare('UPDATE mf_users SET seen = NOW() WHERE id = ?')->execute([$u['id']]);
   $pdo->prepare('INSERT IGNORE INTO mf_days (user_id, d) VALUES (?, CURDATE())')->execute([$u['id']]);
-  $av = $pdo->prepare('SELECT av, title FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
+  $av = $pdo->prepare('SELECT av, title, email, email_ok FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
   $s = $pdo->prepare('SELECT state, updated FROM mf_progress WHERE user_id = ?'); $s->execute([$u['id']]);
   $r = $s->fetch();
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'email' => $avr['email'] && (int)$avr['email_ok'] ? emailMask($avr['email']) : '', 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
 }
 case 'save': {
   limit($pdo, 'save', 120, 3600);
@@ -362,9 +460,9 @@ case 'adm_users': {
   admAuth($pdo);
   $q = trim((string)($_GET['q'] ?? '')); $sort = (string)($_GET['sort'] ?? 'recent'); $page = max(0, (int)($_GET['page'] ?? 0));
   $ord = ['recent' => 'u.id DESC', 'seen' => 'u.seen IS NULL, u.seen DESC', 'points' => 'total DESC', 'week' => 'wk DESC', 'pseudo' => 'u.pseudo_n ASC'][$sort] ?? 'u.id DESC';
-  $where = $q !== '' ? 'WHERE u.pseudo_n LIKE ?' : ''; $args = $q !== '' ? ['%' . norm($q) . '%'] : [];
+  $where = $q !== '' ? 'WHERE (u.pseudo_n LIKE ? OR u.email LIKE ?)' : ''; $args = $q !== '' ? ['%' . norm($q) . '%', '%' . emailN($q) . '%'] : [];
   $c = $pdo->prepare("SELECT COUNT(*) FROM mf_users u $where"); $c->execute($args);
-  $s = $pdo->prepare("SELECT u.id, u.pseudo, u.av, u.title, u.hidden, u.created, u.seen, COALESCE(g.total, 0) total, COALESCE(p.n, 0) wk, g.state FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id LEFT JOIN mf_points p ON p.user_id = u.id AND p.wk = '" . week() . "' $where ORDER BY $ord LIMIT 50 OFFSET " . ($page * 50));
+  $s = $pdo->prepare("SELECT u.id, u.pseudo, u.av, u.title, u.email, u.email_ok, u.hidden, u.created, u.seen, COALESCE(g.total, 0) total, COALESCE(p.n, 0) wk, g.state FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id LEFT JOIN mf_points p ON p.user_id = u.id AND p.wk = '" . week() . "' $where ORDER BY $ord LIMIT 50 OFFSET " . ($page * 50));
   $s->execute($args);
   $rows = array_map(function ($r) { $x = summ($r['state']); unset($r['state']); $r['lv'] = count($x['lv']); $r['rc'] = count($x['rc']); $r['bd'] = $x['bd']; $r['days'] = $x['days']; return $r; }, $s->fetchAll());
   out(['ok' => true, 'count' => (int)$c->fetchColumn(), 'rows' => $rows]);
@@ -372,7 +470,7 @@ case 'adm_users': {
 case 'adm_user': {
   admAuth($pdo);
   $id = (int)($_GET['id'] ?? $in['id'] ?? 0);
-  $s = $pdo->prepare('SELECT u.id, u.pseudo, u.av, u.title, u.hidden, u.created, u.seen, g.total, g.state, g.updated FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id WHERE u.id = ?'); $s->execute([$id]);
+  $s = $pdo->prepare('SELECT u.id, u.pseudo, u.av, u.title, u.email, u.email_ok, u.hidden, u.created, u.seen, g.total, g.state, g.updated FROM mf_users u LEFT JOIN mf_progress g ON g.user_id = u.id WHERE u.id = ?'); $s->execute([$id]);
   $u = $s->fetch(); if (!$u) fail('Utilisateur introuvable', 404);
   $op = (string)($in['op'] ?? '');
   if ($op === 'hide' || $op === 'show') { $pdo->prepare('UPDATE mf_users SET hidden = ? WHERE id = ?')->execute([$op === 'hide' ? 1 : 0, $id]); out(['ok' => true]); }
@@ -444,6 +542,15 @@ case 'adm_notes': {
   if (!empty($in['del'])) { $pdo->prepare('DELETE FROM mf_notes WHERE id = ?')->execute([(int)$in['del']]); out(['ok' => true]); }
   $s = $pdo->query('SELECT n.id, n.title, n.body, n.link, n.created, n.user_id, u.pseudo FROM mf_notes n LEFT JOIN mf_users u ON u.id = n.user_id ORDER BY n.id DESC LIMIT 100');
   out(['ok' => true, 'notes' => $s->fetchAll(), 'subs' => (int)$pdo->query('SELECT COUNT(*) FROM mf_push')->fetchColumn(), 'subsUsers' => (int)$pdo->query('SELECT COUNT(DISTINCT user_id) FROM mf_push WHERE user_id IS NOT NULL')->fetchColumn()]);
+}
+case 'adm_mail': {
+  admAuth($pdo);
+  if (isset($in['smtp'])) { $c = (array)$in['smtp']; $old = cfgGet($pdo, 'smtp', []);
+    $new = ['host' => trim((string)($c['host'] ?? 'smtp.hostinger.com')) ?: 'smtp.hostinger.com', 'port' => (int)($c['port'] ?? 465) ?: 465, 'user' => trim((string)($c['user'] ?? '')), 'pass' => (string)($c['pass'] ?? '') !== '' ? (string)$c['pass'] : (string)($old['pass'] ?? '')];
+    if ($new['user'] !== '' && !emailOk($new['user'])) fail('Adresse d\'envoi invalide');
+    cfgSet($pdo, 'smtp', $new); }
+  if (!empty($in['test'])) { $to = emailN((string)$in['test']); if (!emailOk($to)) fail('Adresse de test invalide'); [$t, $h] = codeMail('123456', 'tester l\'envoi des e-mails'); out(['ok' => true, 'sent' => sendMail($pdo, $to, 'Test Miftâh', $t, $h)]); }
+  $c = cfgGet($pdo, 'smtp', []); out(['ok' => true, 'smtp' => ['host' => $c['host'] ?? 'smtp.hostinger.com', 'port' => $c['port'] ?? 465, 'user' => $c['user'] ?? '', 'hasPass' => !empty($c['pass'])], 'verified' => (int)$pdo->query('SELECT COUNT(*) FROM mf_users WHERE email_ok = 1')->fetchColumn()]);
 }
 case 'adm_cfg': {
   admAuth($pdo);
