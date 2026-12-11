@@ -96,7 +96,7 @@ async function start(){const app=$('#app');if(TK){shell();return}
   if($('#sgo'))$('#sgo').onclick=async()=>{e('');if($('#sp1').value!==$('#sp2').value)return e('Les deux mots de passe ne sont pas identiques.');if($('#sp1').value.length<10)return e('10 caractères au moins.');const j=await api('adm_setup',{dbpass:$('#sdb').value,pass:$('#sp1').value});if(!j.ok)return e(j.err||'Erreur');setTk(j.token,false);toast('Compte administrateur créé');shell()}}
 
 // ---------- Cadre : menu et pages
-const NAV=[['home','📊','Vue d\'ensemble'],['users','👥','Utilisateurs'],['board','🏆','Classements'],['msgs','✉️','Messages'],['concours','🏆','Concours'],['send','📣','Envoyer'],['cfg','⚙️','Réglages'],['acc','🔑','Compte']];
+const NAV=[['home','📊','Vue d\'ensemble'],['users','👥','Utilisateurs'],['board','🏆','Classements'],['msgs','✉️','Messages'],['send','📣','Envoyer'],['cfg','⚙️','Réglages'],['acc','🔑','Compte']];
 function shell(){$('#app').innerHTML=`<div class="wrap"><nav class="side" aria-label="Menu"><div class="brand"><img src="../logo.svg" alt=""><div>Miftâh<small>Administration</small></div></div>
   ${NAV.map(([k,i,l])=>`<button data-v="${k}"><span class="ic" aria-hidden="true">${i}</span>${l}${k==='msgs'?'<span class="pill" data-pill hidden></span>':''}</button>`).join('')}
   <div class="sp"></div><div class="foot"><a href="../" target="_blank" rel="noopener">Ouvrir l'appli ↗</a><br><a href="../stats.html" target="_blank" rel="noopener">Visites du site ↗</a></div></nav>
