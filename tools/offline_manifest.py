@@ -18,7 +18,7 @@ def one(*names):
 packs = {
  'base': ['Le Coran, la traduction, les leçons et l\'appli',
    one('manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.ico', 'silence.mp3',
-       'main.json', 'cov.json', 'courses.json', 'hist.json', 'nz.json', 'occ.json', 'beau.json', 'h/index.json', 'bib/c/index.json', 'bib/f/index.json', 'villes.json')
+       'main.json', 'cov.json', 'courses.json', 'hist.json', 'nz.json', 'occ.json', 'beau.json', 'h/index.json', 'bib/c/index.json', 'bib/f/index.json', 'villes.json', 'mushaf.json')
    + ls('lib') + ls('fonts') + ls('s', '.json') + ls('tr', '.json') + ls('mx', '.json') + ls('bib/c/th') + ls('bib/f/th') + ls('adhan')],
  'h': ['Les hadiths (textes et explications)', [x for x in ls('h', '.json') if x[0] != 'h/index.json']],
  'svg': ['Calligraphies et décors à colorier', ls('bib/c/svg') + ls('bib/f/svg')],
