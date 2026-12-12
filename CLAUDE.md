@@ -44,3 +44,8 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 
 ## 8. Textes de l'interface
 - En français simple, sans tiret long, sans formules d'IA.
+
+## 9. Annoncer une mise à jour à Fabrice (règle du 12/12/2026)
+- Ne jamais lui dire de fermer et rouvrir l'appli pour voir une mise à jour.
+- La bonne consigne, toujours la même : « En haut de la page, tire vers le bas et tiens 1 seconde, puis relâche : la mise à jour s'installe. » (geste prévu dans `index.html`, bloc « Tirer vers le bas en haut de page, tenir 1 seconde »).
+- Si ce geste est modifié ou supprimé dans le code, mettre cette règle à jour dans le même commit.
