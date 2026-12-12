@@ -83,9 +83,13 @@ try {
     if (!in_array('consent', $cols, true)) $pdo->exec("ALTER TABLE mf_entries ADD consent VARCHAR(10) NOT NULL DEFAULT ''");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '8')");
   }
+  if ($ver < 9) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_pray (eh CHAR(64) PRIMARY KEY, ep TEXT NOT NULL, p256dh VARCHAR(140) NOT NULL, auth VARCHAR(60) NOT NULL, lat DOUBLE NOT NULL, lng DOUBLE NOT NULL, m VARCHAR(8) NOT NULL DEFAULT 'uoif', asr TINYINT NOT NULL DEFAULT 1, off VARCHAR(200) NOT NULL DEFAULT '{}', which VARCHAR(80) NOT NULL DEFAULT '{}', tz VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris', city VARCHAR(80) NOT NULL DEFAULT '', last VARCHAR(40) NOT NULL DEFAULT '', updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '9')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
-$a = $_GET['a'] ?? '';
+$a = PHP_SAPI === 'cli' ? (($argv[1] ?? '') === 'cron' ? 'pray_cron' : '') : ($_GET['a'] ?? '');
 $raw = file_get_contents('php://input', false, null, 0, 600000) ?: '';
 $in = $raw !== '' ? (json_decode($raw, true) ?: []) : [];
 
@@ -163,13 +167,37 @@ function wpEncrypt(string $payload, string $p256dh, string $auth): string {
   return $salt . pack('N', 4096) . chr(65) . $lp . $ct . $tag;
 }
 const PUSHHOSTS = '~^https://([a-z0-9-]+\.)*(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|android\.googleapis\.com)/~i';
-function pushOne(array $v, array $sub, string $payload): int {
+function pushOne(array $v, array $sub, string $payload, int $ttl = 86400, string $urg = 'normal'): int {
   $u = parse_url($sub['ep']); $aud = $u['scheme'] . '://' . $u['host'];
   $ch = curl_init($sub['ep']);
   curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => wpEncrypt($payload, $sub['p256dh'], $sub['auth']), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
-    CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: normal', 'Authorization: vapid t=' . vapidJwt($v, $aud) . ', k=' . $v['pub']]]);
+    CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: ' . $ttl, 'Urgency: ' . $urg, 'Authorization: vapid t=' . vapidJwt($v, $aud) . ', k=' . $v['pub']]]);
   curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); return $code;
 }
+// ---------- Heures de prière (même calcul astronomique que l'appli, voir PT dans index.html)
+const PRM = ['uoif' => [12, 12], 'mwl' => [18, 17], 'isna' => [15, 15]];
+function prTimes(int $y, int $mo, int $d, float $lat, float $lng, array $o, DateTimeZone $tz): array {
+  $r = M_PI / 180; $sin = fn($x) => sin($x * $r); $cos = fn($x) => cos($x * $r); $tan = fn($x) => tan($x * $r);
+  $asin = fn($x) => asin($x) / $r; $acos = fn($x) => acos($x) / $r; $atan2 = fn($y2, $x) => atan2($y2, $x) / $r; $acot = fn($x) => atan(1 / $x) / $r;
+  $fix = function ($a, $b) { $a = $a - $b * floor($a / $b); return $a < 0 ? $a + $b : $a; }; $fh = fn($a) => $fix($a, 24);
+  $yy = $y; $mm = $mo; if ($mm <= 2) { $yy -= 1; $mm += 12; } $A = floor($yy / 100); $B = 2 - $A + floor($A / 4);
+  $jd = floor(365.25 * ($yy + 4716)) + floor(30.6001 * ($mm + 1)) + $d + $B - 1524.5 - $lng / (15 * 24);
+  $noon = new DateTime(sprintf('%04d-%02d-%02d 12:00:00', $y, $mo, $d), $tz); $tzh = $tz->getOffset($noon) / 3600;
+  $sun = function ($j) use ($fix, $fh, $sin, $cos, $asin, $atan2) { $D = $j - 2451545; $g = $fix(357.529 + .98560028 * $D, 360); $q = $fix(280.459 + .98564736 * $D, 360); $L = $fix($q + 1.915 * $sin($g) + .02 * $sin(2 * $g), 360); $e = 23.439 - .00000036 * $D; $RA = $atan2($cos($e) * $sin($L), $cos($L)) / 15; return ['decl' => $asin($sin($e) * $sin($L)), 'eqt' => $q / 15 - $fh($RA)]; };
+  $mid = fn($t) => $fh(12 - $sun($jd + $t)['eqt']);
+  $ang = function ($a, $t, $ccw = false) use ($sun, $jd, $mid, $sin, $cos, $acos, $lat) { $dd = $sun($jd + $t)['decl']; $n = $mid($t); $x = (-$sin($a) - $sin($dd) * $sin($lat)) / ($cos($dd) * $cos($lat)); $T = ($x < -1 || $x > 1) ? NAN : $acos($x) / 15; return $n + ($ccw ? -$T : $T); };
+  $asr = function ($f, $t) use ($sun, $jd, $ang, $acot, $tan, $lat) { $dd = $sun($jd + $t)['decl']; return $ang(-$acot($f + $tan(abs($lat - $dd))), $t); };
+  $T = ['fajr' => 5, 'sunrise' => 6, 'dhuhr' => 12, 'asr' => 13, 'maghrib' => 18, 'isha' => 18];
+  for ($k = 0; $k < 2; $k++) { $p = array_map(fn($b) => $b / 24, $T);
+    $T = ['fajr' => $ang($o['fajr'], $p['fajr'], true), 'sunrise' => $ang(.833, $p['sunrise'], true), 'dhuhr' => $mid($p['dhuhr']), 'asr' => $asr($o['asr'], $p['asr']), 'maghrib' => $ang(.833, $p['maghrib']), 'isha' => $ang($o['isha'], $p['isha'])]; }
+  $night = 24 - ($T['maghrib'] - $T['sunrise']);
+  $pf = $o['fajr'] / 60 * $night; if (is_nan($T['fajr']) || $T['sunrise'] - $T['fajr'] > $pf) $T['fajr'] = $T['sunrise'] - $pf;
+  $pi = $o['isha'] / 60 * $night; if (is_nan($T['isha']) || $T['isha'] - $T['maghrib'] > $pi) $T['isha'] = $T['maghrib'] + $pi;
+  $out = [];
+  foreach ($T as $k => $h) { $h = $h + $tzh - $lng / 15 + ((int)($o['off'][$k] ?? 0)) / 60; $mn = (int)round($fh($h) * 60) % 1440; $out[$k] = (new DateTime(sprintf('%04d-%02d-%02d', $y, $mo, $d), $tz))->setTime(intdiv($mn, 60), $mn % 60)->getTimestamp(); }
+  return $out;
+}
+const PRN = ['fajr' => 'Fajr', 'dhuhr' => 'Dhuhr', 'asr' => 'Asr', 'maghrib' => 'Maghrib', 'isha' => 'Isha'];
 // ---------- E-mails (codes de confirmation, mot de passe oublié) : SMTP Hostinger si réglé, sinon mail() de PHP
 function emailN(string $e): string { return mb_strtolower(trim($e)); }
 function emailOk(string $e): bool { return strlen($e) <= 190 && (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
@@ -435,6 +463,47 @@ case 'push_sub': {
   if (strlen(b64ud($p)) !== 65 || strlen(b64ud($au)) !== 16) fail('Clés de notification invalides');
   $pdo->prepare('INSERT INTO mf_push (eh, ep, p256dh, auth, user_id) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth), user_id = COALESCE(VALUES(user_id), user_id)')->execute([$eh, $ep, $p, $au, $u['id'] ?? null]);
   out(['ok' => true]);
+}
+case 'pray_sub': {
+  limit($pdo, 'prsub', 60, 3600);
+  $sb = (array)($in['sub'] ?? []); $ep = (string)($sb['endpoint'] ?? '');
+  if (!preg_match(PUSHHOSTS, $ep) || strlen($ep) > 1000) fail('Adresse de notification refusée');
+  $eh = hash('sha256', $ep);
+  if (!empty($in['off'])) { $pdo->prepare('DELETE FROM mf_pray WHERE eh = ?')->execute([$eh]); out(['ok' => true]); }
+  $k = (array)($sb['keys'] ?? []); $p = (string)($k['p256dh'] ?? ''); $au = (string)($k['auth'] ?? '');
+  if (strlen(b64ud($p)) !== 65 || strlen(b64ud($au)) !== 16) fail('Clés de notification invalides');
+  $c = (array)($in['cfg'] ?? []); $lat = (float)($c['lat'] ?? 0); $lng = (float)($c['lng'] ?? 0);
+  if ($lat < -66 || $lat > 66 || $lng < -180 || $lng > 180) fail('Position invalide');
+  $m = (string)($c['m'] ?? 'uoif'); if (!isset(PRM[$m])) $m = 'uoif'; $asr = (int)($c['asr'] ?? 1) === 2 ? 2 : 1;
+  $tz = (string)($c['tz'] ?? 'Europe/Paris'); if (!in_array($tz, DateTimeZone::listIdentifiers(), true)) fail('Fuseau horaire inconnu');
+  $off = []; foreach (array_keys(PRN) as $x) $off[$x] = max(-90, min(90, (int)(($c['off'] ?? [])[$x] ?? 0)));
+  $wh = []; foreach (array_keys(PRN) as $x) $wh[$x] = !empty(($c['which'] ?? [])[$x]) ? 1 : 0;
+  $city = mb_substr(trim((string)($c['city'] ?? '')), 0, 80);
+  $pdo->prepare('INSERT INTO mf_pray (eh, ep, p256dh, auth, lat, lng, m, asr, off, which, tz, city) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE p256dh = VALUES(p256dh), auth = VALUES(auth), lat = VALUES(lat), lng = VALUES(lng), m = VALUES(m), asr = VALUES(asr), off = VALUES(off), which = VALUES(which), tz = VALUES(tz), city = VALUES(city), updated = NOW()')
+    ->execute([$eh, $ep, $p, $au, $lat, $lng, $m, $asr, json_encode($off), json_encode($wh), $tz, $city]);
+  out(['ok' => true]);
+}
+case 'pray_cron': {
+  if (PHP_SAPI !== 'cli') fail('Action inconnue', 404);
+  $v = vapid($pdo); $now = time(); $sent = 0; $dry = getenv('MF_DRY') === '1';
+  foreach ($pdo->query('SELECT * FROM mf_pray')->fetchAll() as $row) {
+    try { $tz = new DateTimeZone($row['tz']); } catch (Throwable $e) { continue; }
+    $dt = new DateTime('@' . $now); $dt->setTimezone($tz); $day = $dt->format('Y-m-d');
+    [$fa, $is] = PRM[$row['m']] ?? PRM['uoif'];
+    $T = prTimes((int)$dt->format('Y'), (int)$dt->format('n'), (int)$dt->format('j'), (float)$row['lat'], (float)$row['lng'], ['fajr' => $fa, 'isha' => $is, 'asr' => (int)$row['asr'], 'off' => json_decode($row['off'], true) ?: []], $tz);
+    $wh = json_decode($row['which'], true) ?: [];
+    foreach (PRN as $k => $nm) {
+      if (empty($wh[$k])) continue; $t = $T[$k]; $key = $day . ':' . $k;
+      if ($now < $t || $now - $t > 240 || $row['last'] === $key) continue;
+      $hm = (new DateTime('@' . $t))->setTimezone($tz)->format('H:i');
+      $payload = json_encode(['title' => '🕌 ' . $nm . ' · ' . $hm, 'body' => "C'est l'heure de la prière" . ($row['city'] !== '' ? ' à ' . $row['city'] : '') . '. Touche pour écouter l\'adhan.', 'url' => './#priere-adhan', 'tag' => 'priere'], JSON_UNESCAPED_UNICODE);
+      if ($dry) { echo $row['city'] . ' ' . $key . ' ' . $hm . "\n"; $code = 201; }
+      else $code = pushOne($v, ['ep' => $row['ep'], 'p256dh' => $row['p256dh'], 'auth' => $row['auth']], $payload, 900, 'high');
+      if ($code === 404 || $code === 410) { $pdo->prepare('DELETE FROM mf_pray WHERE eh = ?')->execute([$row['eh']]); break; }
+      $pdo->prepare('UPDATE mf_pray SET last = ? WHERE eh = ?')->execute([$key, $row['eh']]); $row['last'] = $key; $sent++;
+    }
+  }
+  out(['ok' => true, 'sent' => $sent]);
 }
 case 'hit': {
   limit($pdo, 'hit', 300, 3600); $wk = week();
