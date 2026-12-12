@@ -9,10 +9,16 @@ RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 # Rien de technique n'est visible depuis le web
 RewriteRule (^|/)\.git(/|$) - [R=404,L]
 RewriteRule ^tools/ - [R=404,L]
+RewriteRule ^appli-android/ - [R=404,L]
 <FilesMatch "\.(md|py|sql|sh|log)$|^config\.example\.php$|^config\.php$">
   Require all denied
 </FilesMatch>
+AddType application/vnd.android.package-archive .apk
 <IfModule mod_headers.c>
+  <FilesMatch "\.apk$">
+    Header set Content-Disposition "attachment; filename=Miftah.apk"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
   <Files "sw.js">
     Header set Cache-Control "no-cache"
   </Files>
