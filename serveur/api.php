@@ -666,7 +666,8 @@ case 'adm_visits': {
   $loc = fn(string $t) => (new DateTime($t, $U))->setTimezone($Z);
   $range = in_array((int)($_GET['r'] ?? 7), [1, 7, 30, 90], true) ? (int)$_GET['r'] : 7;
   $from = $range === 1 ? $utc('today') : $utc('today -' . ($range - 1) . ' days');
-  $first = []; foreach ($pdo->query('SELECT dev, MIN(t0) f FROM mf_visits GROUP BY dev') as $r) $first[$r['dev']] = $r['f'];
+  $me = array_flip((array)cfgGet($pdo, 'meDevs', [])); $showMe = !empty($_GET['me']);
+  $first = []; foreach ($pdo->query('SELECT dev, MIN(t0) f FROM mf_visits GROUP BY dev') as $r) if ($showMe || !isset($me[$r['dev']])) $first[$r['dev']] = $r['f'];
   $since30 = $utc('today -29 days'); $since = min($from, $since30);
   $s = $pdo->prepare('SELECT id, dev, t0, t1, dur, pages, src, mode, os, br, tz, lang, scr FROM mf_visits WHERE t0 >= ? OR t1 >= ? ORDER BY t1 DESC'); $s->execute([$since, $since]); $all = $s->fetchAll();
   $today = $utc('today'); $live = gmdate('Y-m-d H:i:s', time() - 300); $d7 = $utc('today -6 days');
@@ -674,7 +675,7 @@ case 'adm_visits': {
   $days = []; for ($i = 29; $i >= 0; $i--) $days[(new DateTime("today -$i days", $Z))->format('Y-m-d')] = [[], []];
   $rows = []; $br = ['src' => [], 'os' => [], 'br' => [], 'tz' => [], 'pg' => []]; $hours = array_fill(0, 24, 0); $rv = 0; $rdur = 0;
   foreach ($all as $v) {
-    $d = $v['dev']; $isNew = substr($first[$d] ?? $v['t0'], 0, 19) === substr($v['t0'], 0, 19);
+    $d = $v['dev']; if (!$showMe && isset($me[$d])) continue; $isNew = substr($first[$d] ?? $v['t0'], 0, 19) === substr($v['t0'], 0, 19);
     if ($v['t1'] >= $live) $K['live'][$d] = 1;
     if ($v['t1'] >= $today) { $K['today'][$d] = 1; if ($v['t0'] >= $today) $K['todayV']++; if (($first[$d] ?? '') >= $today) $K['newToday'][$d] = 1; }
     if ($v['t1'] >= $d7) $K['d7'][$d] = 1;
@@ -695,10 +696,18 @@ case 'adm_visits': {
     if ($q !== '' && !str_contains(strtolower($r['dev'] . ' ' . $r['os'] . ' ' . $r['br'] . ' ' . $r['tz'] . ' ' . implode(' ', array_keys($r['srcs']))), $q)) return false; return true; }));
   $page = max(0, (int)($_GET['page'] ?? 0)); $cnt = count($rows);
   $z = fn(?string $t) => $t ? str_replace(' ', 'T', $t) . 'Z' : null;
-  $rows = array_map(fn($r) => ['dev' => $r['dev'], 'last' => $z($r['last']), 'first' => $z($r['first']), 'n' => $r['n'], 'dur' => $r['dur'], 'src' => $r['src'], 'srcs' => array_keys($r['srcs']), 'os' => $r['os'], 'br' => $r['br'], 'tz' => $r['tz'], 'lang' => $r['lang'], 'mode' => $r['mode'], 'live' => $r['last'] >= $live], array_slice($rows, $page * 50, 50));
+  $rows = array_map(fn($r) => ['dev' => $r['dev'], 'last' => $z($r['last']), 'first' => $z($r['first']), 'n' => $r['n'], 'dur' => $r['dur'], 'src' => $r['src'], 'srcs' => array_keys($r['srcs']), 'os' => $r['os'], 'br' => $r['br'], 'tz' => $r['tz'], 'lang' => $r['lang'], 'mode' => $r['mode'], 'live' => $r['last'] >= $live, 'me' => isset($me[$r['dev']])], array_slice($rows, $page * 50, 50));
   out(['ok' => true, 'range' => $range, 'k' => ['live' => count($K['live']), 'today' => count($K['today']), 'todayV' => $K['todayV'], 'newToday' => count($K['newToday']), 'd7' => count($K['d7']), 'd30' => count($K['d30']), 'inst' => count($K['inst']), 'visits' => $rv, 'avg' => $rv ? intdiv($rdur, $rv) : 0, 'total' => count($first)],
     'days' => array_map(fn($x) => [count($x[0]), count($x[1])], $days), 'hours' => $hours,
-    'top' => ['src' => $top($br['src']), 'os' => $top($br['os']), 'br' => $top($br['br']), 'tz' => $top($br['tz']), 'pg' => $top($br['pg'], 12)], 'rows' => $rows, 'count' => $cnt]);
+    'top' => ['src' => $top($br['src']), 'os' => $top($br['os']), 'br' => $top($br['br']), 'tz' => $top($br['tz']), 'pg' => $top($br['pg'], 12)], 'rows' => $rows, 'count' => $cnt, 'meN' => count($me)]);
+}
+case 'adm_me': {
+  // Appareils de l'administrateur : retirés des chiffres pour ne pas compter ses propres visites
+  admAuth($pdo);
+  $dev = (string)($in['d'] ?? ''); if (!preg_match('/^[a-f0-9]{16}$/', $dev)) fail('Appareil inconnu');
+  $L = array_values(array_filter((array)cfgGet($pdo, 'meDevs', []), fn($x) => is_string($x) && $x !== $dev));
+  if (!empty($in['on'])) $L[] = $dev; cfgSet($pdo, 'meDevs', array_slice($L, -50));
+  out(['ok' => true, 'me' => !empty($in['on'])]);
 }
 case 'adm_visitor': {
   admAuth($pdo);
@@ -707,7 +716,7 @@ case 'adm_visitor': {
   $s = $pdo->prepare("SELECT DATE_FORMAT(t0, '%Y-%m-%dT%H:%i:%sZ') t0, DATE_FORMAT(t1, '%Y-%m-%dT%H:%i:%sZ') t1, dur, pages, src, mode, os, br, tz, lang, scr FROM mf_visits WHERE dev = ? ORDER BY t0 DESC LIMIT 300"); $s->execute([$dev]);
   $v = $s->fetchAll(); if (!$v) fail('Aucune visite pour cet appareil');
   $c = $pdo->prepare('SELECT COUNT(*), SUM(dur) FROM mf_visits WHERE dev = ?'); $c->execute([$dev]); [$n, $d] = $c->fetch(PDO::FETCH_NUM);
-  out(['ok' => true, 'dev' => $dev, 'visits' => $v, 'n' => (int)$n, 'dur' => (int)$d]);
+  out(['ok' => true, 'dev' => $dev, 'visits' => $v, 'n' => (int)$n, 'dur' => (int)$d, 'me' => in_array($dev, (array)cfgGet($pdo, 'meDevs', []), true)]);
 }
 case 'adm_stats': {
   admAuth($pdo);
