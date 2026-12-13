@@ -87,6 +87,10 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_pray (eh CHAR(64) PRIMARY KEY, ep TEXT NOT NULL, p256dh VARCHAR(140) NOT NULL, auth VARCHAR(60) NOT NULL, lat DOUBLE NOT NULL, lng DOUBLE NOT NULL, m VARCHAR(8) NOT NULL DEFAULT 'uoif', asr TINYINT NOT NULL DEFAULT 1, off VARCHAR(200) NOT NULL DEFAULT '{}', which VARCHAR(80) NOT NULL DEFAULT '{}', tz VARCHAR(64) NOT NULL DEFAULT 'Europe/Paris', city VARCHAR(80) NOT NULL DEFAULT '', last VARCHAR(40) NOT NULL DEFAULT '', updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '9')");
   }
+  if ($ver < 10) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_visits (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, dev CHAR(16) NOT NULL, t0 DATETIME NOT NULL, t1 DATETIME NOT NULL, dur INT UNSIGNED NOT NULL DEFAULT 0, pages VARCHAR(600) NOT NULL DEFAULT '', src VARCHAR(24) NOT NULL DEFAULT '', mode TINYINT NOT NULL DEFAULT 0, os VARCHAR(16) NOT NULL DEFAULT '', br VARCHAR(16) NOT NULL DEFAULT '', tz VARCHAR(40) NOT NULL DEFAULT '', lang VARCHAR(8) NOT NULL DEFAULT '', scr VARCHAR(12) NOT NULL DEFAULT '', INDEX (dev, t1), INDEX (t0), INDEX (t1)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '10')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = PHP_SAPI === 'cli' ? (($argv[1] ?? '') === 'cron' ? 'pray_cron' : '') : ($_GET['a'] ?? '');
@@ -514,6 +518,42 @@ case 'hit': {
   if (random_int(1, 200) === 1) $pdo->prepare('DELETE FROM mf_trend WHERE wk < ?')->execute([gmdate('o-\WW', time() - 70 * 86400)]);
   out(['ok' => true]);
 }
+case 'visit': {
+  // Mesure d'audience sans compte : identifiant d'appareil tiré au hasard, aucune adresse IP enregistrée, aucun lien avec les comptes
+  limit($pdo, 'visit', 120, 3600);
+  $dev = (string)($in['d'] ?? ''); if (!preg_match('/^[a-f0-9]{16}$/', $dev)) fail('Appareil inconnu');
+  $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+  if ($ua === '' || preg_match('/bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit/i', $ua)) out(['ok' => true, 'id' => 0]);
+  $now = gmdate('Y-m-d H:i:s');
+  $s = $pdo->prepare('SELECT id FROM mf_visits WHERE dev = ? AND t1 > ? ORDER BY t1 DESC LIMIT 1'); $s->execute([$dev, gmdate('Y-m-d H:i:s', time() - 1800)]);
+  if ($id = (int)$s->fetchColumn()) { $pdo->prepare('UPDATE mf_visits SET t1 = ? WHERE id = ?')->execute([$now, $id]); out(['ok' => true, 'id' => $id, 'cont' => true]); }
+  $os = preg_match('/iPad/', $ua) ? 'iPad' : (preg_match('/iPhone|iPod/', $ua) ? 'iPhone' : (preg_match('/Android/', $ua) ? 'Android' : (preg_match('/Windows/', $ua) ? 'Windows' : (preg_match('/Macintosh|Mac OS X/', $ua) ? 'Mac' : (preg_match('/CrOS/', $ua) ? 'Chromebook' : (preg_match('/Linux/', $ua) ? 'Linux' : 'Autre'))))));
+  $app = preg_match('/musical_ly|Bytedance|TikTok/i', $ua) ? 'TikTok' : (preg_match('/Instagram/', $ua) ? 'Instagram' : (preg_match('/FBAN|FBAV|FB_IAB/', $ua) ? 'Facebook' : (preg_match('/Snapchat/', $ua) ? 'Snapchat' : '')));
+  $br = $app ?: (preg_match('/Edg/', $ua) ? 'Edge' : (preg_match('/SamsungBrowser/', $ua) ? 'Samsung' : (preg_match('/OPR|Opera/', $ua) ? 'Opera' : (preg_match('/FxiOS|Firefox/', $ua) ? 'Firefox' : (preg_match('/CriOS|Chrome/', $ua) ? 'Chrome' : (preg_match('/Safari/', $ua) ? 'Safari' : 'Autre'))))));
+  $mode = max(0, min(2, (int)($in['m'] ?? 0)));
+  $ref = strtolower((string)($in['ref'] ?? '')); $utm = strtolower(substr(preg_replace('/[^\w.-]/', '', (string)($in['utm'] ?? '')), 0, 20));
+  $map = ['tiktok' => 'TikTok', 'instagram' => 'Instagram', 'facebook' => 'Facebook', 'fb.' => 'Facebook', 'google' => 'Google', 'bing' => 'Bing', 'duckduckgo' => 'DuckDuckGo', 'qwant' => 'Qwant', 'ecosia' => 'Ecosia', 'youtube' => 'YouTube', 'whatsapp' => 'WhatsApp', 'snapchat' => 'Snapchat', 't.co' => 'X (Twitter)', 'twitter' => 'X (Twitter)', 'x.com' => 'X (Twitter)', 'telegram' => 'Telegram', 'linkedin' => 'LinkedIn', 'pinterest' => 'Pinterest', 'chatgpt' => 'ChatGPT', 'github' => 'GitHub'];
+  $src = '';
+  if ($mode === 2) $src = 'Appli Android'; elseif ($mode === 1) $src = 'Appli installée';
+  elseif ($app) $src = $app;
+  else { foreach ($map as $k => $v) if (($utm !== '' && str_contains($utm, rtrim($k, '.'))) || ($ref !== '' && str_contains($ref, $k))) { $src = $v; break; } }
+  if ($src === '') $src = !empty($in['sh']) ? 'Lien partagé' : (($ref !== '' && !str_contains($ref, 'miftahcoran.fr')) ? substr(preg_replace('/^www\./', '', preg_replace('/[^\w.-]/', '', $ref)), 0, 24) : 'Accès direct');
+  $tz = substr(preg_replace('/[^\w\/+-]/', '', (string)($in['tz'] ?? '')), 0, 40); $lang = substr(preg_replace('/[^\w-]/', '', (string)($in['lg'] ?? '')), 0, 8); $scr = substr(preg_replace('/[^\dx]/', '', (string)($in['sw'] ?? '')), 0, 12);
+  $pg = substr(preg_replace('/[^\w#\/-]/', '', (string)($in['p'] ?? '')), 0, 40);
+  $pdo->prepare('INSERT INTO mf_visits (dev, t0, t1, pages, src, mode, os, br, tz, lang, scr) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([$dev, $now, $now, $pg === '' ? 'accueil' : $pg, $src, $mode, $os, $br, $tz, $lang, $scr]);
+  $id = (int)$pdo->lastInsertId();
+  if (random_int(1, 300) === 1) $pdo->prepare('DELETE FROM mf_visits WHERE t0 < ?')->execute([gmdate('Y-m-d H:i:s', strtotime('-13 months'))]);
+  out(['ok' => true, 'id' => $id]);
+}
+case 'visit_ping': {
+  limit($pdo, 'vping', 600, 3600);
+  $id = (int)($in['id'] ?? 0); $dev = (string)($in['d'] ?? ''); if (!$id || !preg_match('/^[a-f0-9]{16}$/', $dev)) out(['ok' => true]);
+  $dur = max(0, min(6 * 3600, (int)($in['dur'] ?? 0)));
+  $pages = []; foreach ((array)($in['p'] ?? []) as $x) { $x = substr(preg_replace('/[^\w#\/-]/', '', (string)$x), 0, 40); if ($x !== '' && !in_array($x, $pages, true)) $pages[] = $x; if (count($pages) >= 30) break; }
+  $q = 'UPDATE mf_visits SET t1 = ?, dur = GREATEST(dur, ?)' . ($pages ? ', pages = ?' : '') . ' WHERE id = ? AND dev = ?';
+  $pdo->prepare($q)->execute(array_merge([gmdate('Y-m-d H:i:s'), $dur], $pages ? [substr(implode(' ', $pages), 0, 600)] : [], [$id, $dev]));
+  out(['ok' => true]);
+}
 case 'trends': {
   header('Cache-Control: public, max-age=600'); $wk = week();
   $g = function (string $k) use ($pdo, $wk) { $s = $pdo->prepare('SELECT item, n FROM mf_trend WHERE wk = ? AND kind = ? ORDER BY n DESC LIMIT 10'); $s->execute([$wk, $k]); return array_map(fn($x) => [$x['item'], (int)$x['n']], $s->fetchAll()); };
@@ -618,6 +658,56 @@ case 'adm_pass': {
   $np = (string)($in['new'] ?? ''); if (mb_strlen($np) < 10) fail('Nouveau mot de passe : 10 caractères au moins');
   cfgSet($pdo, 'adm', password_hash($np, PASSWORD_DEFAULT)); $pdo->exec('DELETE FROM mf_adm');
   out(['ok' => true, 'token' => admToken($pdo)]);
+}
+case 'adm_visits': {
+  admAuth($pdo);
+  $Z = new DateTimeZone('Europe/Paris'); $U = new DateTimeZone('UTC');
+  $utc = fn(string $rel) => (new DateTime($rel, $Z))->setTimezone($U)->format('Y-m-d H:i:s');
+  $loc = fn(string $t) => (new DateTime($t, $U))->setTimezone($Z);
+  $range = in_array((int)($_GET['r'] ?? 7), [1, 7, 30, 90], true) ? (int)$_GET['r'] : 7;
+  $from = $range === 1 ? $utc('today') : $utc('today -' . ($range - 1) . ' days');
+  $first = []; foreach ($pdo->query('SELECT dev, MIN(t0) f FROM mf_visits GROUP BY dev') as $r) $first[$r['dev']] = $r['f'];
+  $since30 = $utc('today -29 days'); $since = min($from, $since30);
+  $s = $pdo->prepare('SELECT id, dev, t0, t1, dur, pages, src, mode, os, br, tz, lang, scr FROM mf_visits WHERE t0 >= ? OR t1 >= ? ORDER BY t1 DESC'); $s->execute([$since, $since]); $all = $s->fetchAll();
+  $today = $utc('today'); $live = gmdate('Y-m-d H:i:s', time() - 300); $d7 = $utc('today -6 days');
+  $set = fn() => []; $K = ['live' => [], 'today' => [], 'todayV' => 0, 'newToday' => [], 'd7' => [], 'd30' => [], 'inst' => []];
+  $days = []; for ($i = 29; $i >= 0; $i--) $days[(new DateTime("today -$i days", $Z))->format('Y-m-d')] = [[], []];
+  $rows = []; $br = ['src' => [], 'os' => [], 'br' => [], 'tz' => [], 'pg' => []]; $hours = array_fill(0, 24, 0); $rv = 0; $rdur = 0;
+  foreach ($all as $v) {
+    $d = $v['dev']; $isNew = substr($first[$d] ?? $v['t0'], 0, 19) === substr($v['t0'], 0, 19);
+    if ($v['t1'] >= $live) $K['live'][$d] = 1;
+    if ($v['t1'] >= $today) { $K['today'][$d] = 1; if ($v['t0'] >= $today) $K['todayV']++; if (($first[$d] ?? '') >= $today) $K['newToday'][$d] = 1; }
+    if ($v['t1'] >= $d7) $K['d7'][$d] = 1;
+    if ($v['t1'] >= $since30) { $K['d30'][$d] = 1; if ($v['mode'] > 0) $K['inst'][$d] = 1; }
+    $day = $loc($v['t0'])->format('Y-m-d'); if (isset($days[$day])) { $days[$day][0][$d] = 1; if ($isNew) $days[$day][1][$d] = 1; }
+    if ($v['t1'] < $from) continue;
+    $rv++; $rdur += (int)$v['dur']; $hours[(int)$loc($v['t0'])->format('G')]++;
+    foreach (['src', 'os', 'br', 'tz'] as $k) $br[$k][$v[$k] ?: 'inconnu'][$d] = 1;
+    foreach (array_filter(explode(' ', $v['pages'])) as $p) $br['pg'][$p][$d] = 1;
+    if (!isset($rows[$d])) $rows[$d] = ['dev' => $d, 'last' => $v['t1'], 'n' => 0, 'dur' => 0, 'src' => $v['src'], 'os' => $v['os'], 'br' => $v['br'], 'tz' => $v['tz'], 'lang' => $v['lang'], 'mode' => 0, 'first' => $first[$d] ?? $v['t0'], 'srcs' => []];
+    $R = &$rows[$d]; $R['n']++; $R['dur'] += (int)$v['dur']; $R['mode'] = max($R['mode'], (int)$v['mode']); $R['srcs'][$v['src']] = 1; unset($R);
+  }
+  $top = function (array $m, int $n = 10) { $o = array_map('count', $m); arsort($o); return array_slice(array_map(fn($k, $v) => [(string)$k, $v], array_keys($o), $o), 0, $n); };
+  $f = (string)($_GET['f'] ?? 'all'); $q = strtolower(trim((string)($_GET['q'] ?? '')));
+  $rows = array_values(array_filter($rows, function ($r) use ($f, $q, $today) {
+    if ($f === 'new' && $r['first'] < $today) return false; if ($f === 'back' && $r['n'] < 2 && $r['first'] >= $today) return false;
+    if ($f === 'inst' && !$r['mode']) return false; if ($f === 'web' && $r['mode']) return false;
+    if ($q !== '' && !str_contains(strtolower($r['dev'] . ' ' . $r['os'] . ' ' . $r['br'] . ' ' . $r['tz'] . ' ' . implode(' ', array_keys($r['srcs']))), $q)) return false; return true; }));
+  $page = max(0, (int)($_GET['page'] ?? 0)); $cnt = count($rows);
+  $z = fn(?string $t) => $t ? str_replace(' ', 'T', $t) . 'Z' : null;
+  $rows = array_map(fn($r) => ['dev' => $r['dev'], 'last' => $z($r['last']), 'first' => $z($r['first']), 'n' => $r['n'], 'dur' => $r['dur'], 'src' => $r['src'], 'srcs' => array_keys($r['srcs']), 'os' => $r['os'], 'br' => $r['br'], 'tz' => $r['tz'], 'lang' => $r['lang'], 'mode' => $r['mode'], 'live' => $r['last'] >= $live], array_slice($rows, $page * 50, 50));
+  out(['ok' => true, 'range' => $range, 'k' => ['live' => count($K['live']), 'today' => count($K['today']), 'todayV' => $K['todayV'], 'newToday' => count($K['newToday']), 'd7' => count($K['d7']), 'd30' => count($K['d30']), 'inst' => count($K['inst']), 'visits' => $rv, 'avg' => $rv ? intdiv($rdur, $rv) : 0, 'total' => count($first)],
+    'days' => array_map(fn($x) => [count($x[0]), count($x[1])], $days), 'hours' => $hours,
+    'top' => ['src' => $top($br['src']), 'os' => $top($br['os']), 'br' => $top($br['br']), 'tz' => $top($br['tz']), 'pg' => $top($br['pg'], 12)], 'rows' => $rows, 'count' => $cnt]);
+}
+case 'adm_visitor': {
+  admAuth($pdo);
+  $dev = (string)($_GET['d'] ?? ''); if (!preg_match('/^[a-f0-9]{16}$/', $dev)) fail('Appareil inconnu');
+  if (($in['del'] ?? 0) === 1) { $pdo->prepare('DELETE FROM mf_visits WHERE dev = ?')->execute([$dev]); out(['ok' => true, 'deleted' => true]); }
+  $s = $pdo->prepare("SELECT DATE_FORMAT(t0, '%Y-%m-%dT%H:%i:%sZ') t0, DATE_FORMAT(t1, '%Y-%m-%dT%H:%i:%sZ') t1, dur, pages, src, mode, os, br, tz, lang, scr FROM mf_visits WHERE dev = ? ORDER BY t0 DESC LIMIT 300"); $s->execute([$dev]);
+  $v = $s->fetchAll(); if (!$v) fail('Aucune visite pour cet appareil');
+  $c = $pdo->prepare('SELECT COUNT(*), SUM(dur) FROM mf_visits WHERE dev = ?'); $c->execute([$dev]); [$n, $d] = $c->fetch(PDO::FETCH_NUM);
+  out(['ok' => true, 'dev' => $dev, 'visits' => $v, 'n' => (int)$n, 'dur' => (int)$d]);
 }
 case 'adm_stats': {
   admAuth($pdo);
