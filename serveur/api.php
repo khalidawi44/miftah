@@ -91,6 +91,10 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_visits (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, dev CHAR(16) NOT NULL, t0 DATETIME NOT NULL, t1 DATETIME NOT NULL, dur INT UNSIGNED NOT NULL DEFAULT 0, pages VARCHAR(600) NOT NULL DEFAULT '', src VARCHAR(24) NOT NULL DEFAULT '', mode TINYINT NOT NULL DEFAULT 0, os VARCHAR(16) NOT NULL DEFAULT '', br VARCHAR(16) NOT NULL DEFAULT '', tz VARCHAR(40) NOT NULL DEFAULT '', lang VARCHAR(8) NOT NULL DEFAULT '', scr VARCHAR(12) NOT NULL DEFAULT '', INDEX (dev, t1), INDEX (t0), INDEX (t1)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '10')");
   }
+  if ($ver < 11) {
+    try { $pdo->exec("ALTER TABLE mf_sessions ADD COLUMN exp DATETIME NULL"); } catch (Throwable $e) {}
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '11')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = PHP_SAPI === 'cli' ? (($argv[1] ?? '') === 'cron' ? 'pray_cron' : '') : ($_GET['a'] ?? '');
@@ -107,15 +111,16 @@ function limit(PDO $pdo, string $k, int $max, int $win): void {
   if ((int)$s->fetchColumn() > $max) fail('Trop de tentatives, réessaie plus tard', 429);
 }
 function week(): string { return gmdate('o') . '-W' . gmdate('W'); }
-function newToken(PDO $pdo, int $uid): string {
+function newToken(PDO $pdo, int $uid, bool $rem = true): string {
+  // « Se souvenir de moi » : session de 30 jours ; sinon 24 heures (et fermée par l'appli à la fermeture)
   $t = bin2hex(random_bytes(32));
-  $pdo->prepare('INSERT INTO mf_sessions (th, user_id) VALUES (?, ?)')->execute([hash('sha256', $t), $uid]);
+  $pdo->prepare('INSERT INTO mf_sessions (th, user_id, exp) VALUES (?, ?, ?)')->execute([hash('sha256', $t), $uid, gmdate('Y-m-d H:i:s', time() + ($rem ? 30 * 86400 : 86400))]);
   return $t;
 }
 function auth(PDO $pdo): array {
   $hd = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
   if (!preg_match('/^Bearer ([a-f0-9]{64})$/', $hd, $m)) fail('Non connecté', 401);
-  $s = $pdo->prepare('SELECT u.id, u.pseudo FROM mf_sessions s JOIN mf_users u ON u.id = s.user_id WHERE s.th = ? AND s.created > (NOW() - INTERVAL 180 DAY)');
+  $s = $pdo->prepare('SELECT u.id, u.pseudo FROM mf_sessions s JOIN mf_users u ON u.id = s.user_id WHERE s.th = ? AND s.created > (NOW() - INTERVAL 180 DAY) AND (s.exp IS NULL OR s.exp > UTC_TIMESTAMP())');
   $s->execute([hash('sha256', $m[1])]);
   $u = $s->fetch(); if (!$u) fail('Session expirée', 401);
   return $u;
@@ -304,7 +309,7 @@ case 'verify': {
   if (!$u) fail('Compte introuvable');
   $em = useCode($pdo, (int)$u['id'], 'verify', (string)($in['code'] ?? ''));
   try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'], !isset($in['rem']) || !empty($in['rem']))]);
 }
 case 'resend': {
   limit($pdo, 'resend', 4, 3600);
@@ -327,7 +332,7 @@ case 'reset': {
   useCode($pdo, (int)$u['id'], 'reset', (string)($in['code'] ?? ''));
   $pdo->prepare('UPDATE mf_users SET code_hash = ? WHERE id = ?')->execute([password_hash($np, PASSWORD_DEFAULT), $u['id']]);
   $pdo->prepare('DELETE FROM mf_sessions WHERE user_id = ?')->execute([$u['id']]);
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'], !isset($in['rem']) || !empty($in['rem']))]);
 }
 case 'email_set': {
   limit($pdo, 'emset', 5, 3600); $u = auth($pdo);
@@ -351,7 +356,7 @@ case 'login': {
   $ok = $u && (password_verify($pw, $u['code_hash']) || password_verify(strtolower(preg_replace('/[^a-z0-9]/i', '', $pw)), $u['code_hash']));
   if (!$ok) fail('Nom d\'utilisateur ou mot de passe incorrect', 403);
   if ($u['email'] && !(int)$u['email_ok']) { out(['ok' => false, 'verify' => true, 'pseudo' => $u['pseudo'], 'email' => emailMask($u['email']), 'err' => 'Confirme d\'abord ton adresse e-mail avec le code reçu']); }
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'])]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'], !isset($in['rem']) || !empty($in['rem']))]);
 }
 case 'pass': {
   limit($pdo, 'upass', 10, 3600);
