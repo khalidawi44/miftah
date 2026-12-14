@@ -49,3 +49,9 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Ne jamais lui dire de fermer et rouvrir l'appli pour voir une mise à jour.
 - La bonne consigne, toujours la même : « En haut de la page, tire vers le bas et tiens 1 seconde, puis relâche : la mise à jour s'installe. » (geste prévu dans `index.html`, bloc « Tirer vers le bas en haut de page, tenir 1 seconde »).
 - Si ce geste est modifié ou supprimé dans le code, mettre cette règle à jour dans le même commit.
+
+## 10. Trois formats : téléphone, tablette, PC (règle du 14/12/2026)
+- Tout construire pour les trois formats, chacun avec sa présentation propre, en privilégiant le téléphone (la majorité des gens y sont).
+- Le format est donné par la classe sur `<html>` : `fmt-tel`, `fmt-tab`, `fmt-pc` (script de démarrage). Le téléphone garde la présentation de base ; tablette et PC sont des ajouts CSS sous ces classes.
+- Sur tablette et PC, pas d'émoticônes : elles sont remplacées par les icônes dessinées (`ICO`, trait doré sur tuile en dégradé). Toute nouvelle émoticône utilisée dans l'interface doit recevoir son icône dans `ICO`.
+- Tester chaque livraison en 390 × 844 (téléphone), 820 × 1180 (tablette) et 1440 × 900 (PC).
