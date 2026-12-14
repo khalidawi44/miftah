@@ -55,3 +55,9 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Le format est donné par la classe sur `<html>` : `fmt-tel`, `fmt-tab`, `fmt-pc` (script de démarrage). Le téléphone garde la présentation de base ; tablette et PC sont des ajouts CSS sous ces classes.
 - Sur tablette et PC, pas d'émoticônes : elles sont remplacées par les icônes dessinées (`ICO`, trait doré sur tuile en dégradé). Toute nouvelle émoticône utilisée dans l'interface doit recevoir son icône dans `ICO`.
 - Tester chaque livraison en 390 × 844 (téléphone), 820 × 1180 (tablette) et 1440 × 900 (PC).
+- PC : le menu de gauche se replie (bouton « », icônes seules, choix gardé), la largeur est la variable CSS `--sbw` : tout élément fixé en bas ou à gauche (lecteur `#bgbar`, `#plbar`, messages) doit en tenir compte.
+
+## 11. Tout suit le compte (règle du 14/12/2026)
+- Préférences, favoris, playlists, programme, créations, réglages : tout ce que l'utilisateur fait doit être retrouvé sur tous ses appareils une fois connecté.
+- Donc toute nouvelle donnée utilisateur va dans `st` (jamais dans une clé `localStorage` à part), elle part avec `push()` et revient avec `merge()`/`mergeRest()`.
+- Seuls restent propres à l'appareil : les clés de `SYNC_KEEP` (session, lecteur ouvert ou replié, autorisation du micro…). Le vrai nom (`st.name`) n'est jamais envoyé.
