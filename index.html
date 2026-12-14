@@ -254,6 +254,11 @@ input[type=email]:focus,input[type=password]:focus,input[type=tel]:focus,input[i
 html.musopen,html.musopen body{overflow:hidden}#mus{position:fixed;inset:0;z-index:95;overflow:hidden;--pg:#fbf7ec;--ink2:#1b1a17;--fr:#b8901d;--bg2:#3a2a14;background:var(--bg2);touch-action:none;user-select:none;-webkit-user-select:none}
 #mus.th-sepia{--pg:#f1e3c4;--ink2:#2b2116;--fr:#a07722;--bg2:#3b2c16}#mus.th-nuit{--pg:#17160f;--ink2:#e8dfc8;--fr:#8f7330;--bg2:#050505}
 #mus .mbk{position:absolute;inset:calc(env(safe-area-inset-top) + 6px) 6px calc(env(safe-area-inset-bottom) + 6px)}
+html:is(.fmt-pc,.fmt-tab) #mus{--bw:min(calc(100vw - 24px),calc((100vh - 24px)*.7))}
+html:is(.fmt-pc,.fmt-tab) #mus .mbk{left:calc(50% - var(--bw)/2);right:auto;width:var(--bw);top:12px;bottom:12px}
+html.fmt-pc #mus{--bw:min(calc(100vw - 24px),calc((100vh - 220px)*.72))}
+html.fmt-pc #mus .mbk{top:84px;bottom:134px}
+html:is(.fmt-pc,.fmt-tab) #mus{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--bg2) 85%,#fff) 0%,var(--bg2) 70%)}
 #mus .mpg{position:absolute;inset:0;background:var(--pg);color:var(--ink2);border-radius:6px 14px 14px 6px;box-shadow:0 4px 18px #0007,inset -10px 0 18px -10px #0003;overflow:hidden;z-index:2}
 #mus .mpg.mmeas{visibility:hidden;z-index:0}
 #mus .mflw{position:absolute;inset:0;z-index:3;pointer-events:none;filter:drop-shadow(0 0 7px rgba(0,0,0,.35))}
