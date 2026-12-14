@@ -63,7 +63,7 @@ let SUR=[];fetch('../main.json').then(r=>r.json()).then(d=>{SUR=d.surs||[]}).cat
 const sname=n=>SUR[n-1]?n+'. '+SUR[n-1][0]:'Sourate '+n;
 const CATS={idee:['Idée','b'],bug:['Problème','r'],question:['Question',''],doua:['Doua','g'],autre:['Autre','x']};
 const LVN=['','Niveau 1','Niveau 2','Niveau 3','Niveau 4','Niveau 5','Niveau 6','Niveau 7','Niveau 8','Niveau 9'];
-const TILE={ecouter:['🎧','Écouter le Coran'],sourates:['📖','Apprendre en écoutant'],reciter:['🎙️','Réciter pour un diplôme'],diplomes:['🎓','Mes diplômes'],parcours:['🗝️','Le parcours d\'arabe'],histoire:['📜','L\'histoire de l\'islam'],douas:['🤲','Les invocations'],priere:['🕌','La prière'],qibla:['🧭','La qibla'],ramadan:['🌙','Ramadan'],hadiths:['📚','Les hadiths'],espace:['✨','Mon espace']};
+const TILE={ecouter:['🎧','Écouter le Coran'],sourates:['📖','Apprendre en écoutant'],reciter:['🎙️','Réciter pour un diplôme'],diplomes:['🎓','Mes diplômes'],parcours:['🗝️','Le parcours d\'arabe'],histoire:['📜','L\'histoire de l\'islam'],douas:['💬','Les invocations'],priere:['🕌','La prière'],qibla:['🧭','La qibla'],ramadan:['🌙','Ramadan'],hadiths:['📚','Les hadiths'],espace:['✨','Mon espace']};
 const TDEF=['ecouter','sourates','reciter','diplomes'];
 const TTL=t=>t?` <span class="tag" style="background:linear-gradient(180deg,#f3d27a,#c99a2e);color:#141a2e">${esc(t)}</span>`:'';
 const TITLES=['Fondateur','Professeur','Professeure','Modérateur','Jury','Imam','Bénévole'];
@@ -197,7 +197,7 @@ async function user(id){const d=document.createElement('div');d.className='drawe
    ${s.lv.length||s.rc.length?`<div class="card" style="margin-top:12px"><h3>Diplômes</h3>${s.lv.map(l=>`<span class="tag" style="margin:2px">${esc(LVN[l]||'Niveau '+l)}</span>`).join('')} ${s.rc.sort((a,b)=>a-b).map(n=>`<span class="tag g" style="margin:2px">${esc(sname(n))}</span>`).join('')}</div>`:''}
    ${j.msgs.length?`<div class="card" style="margin-top:12px"><h3>Ses messages</h3>${j.msgs.map(x=>`<div class="msg"><div class="h"><span class="tag ${(CATS[x.cat]||['',''])[1]}">${esc((CATS[x.cat]||['Message'])[0])}</span>${dth(x.created)}</div><div class="b">${esc(x.body)}</div>${x.reply?`<div class="rep">${esc(x.reply)}</div>`:''}</div>`).join('')}</div>`:''}
    <div class="card" style="margin-top:12px"><h3>Actions</h3><div class="row">
-    <button class="btn" data-op="${+u.hidden?'show':'hide'}">${+u.hidden?'👁 Réafficher dans le classement':'🙈 Masquer du classement'}</button>
+    <button class="btn" data-op="${+u.hidden?'show':'hide'}">${+u.hidden?'◉ Réafficher dans le classement':'○ Masquer du classement'}</button>
     <button class="btn p" data-op="write">📣 Lui écrire</button><button class="btn" data-op="title">🏷 Titre dans l'équipe</button><button class="btn" data-op="rename">✏️ Renommer</button><button class="btn" data-op="newcode">🔑 Mot de passe provisoire</button><button class="btn d" data-op="delete">🗑 Supprimer le compte</button></div><p id="dres" class="mut" style="margin:10px 0 0"></p></div>`;
   $('#dx',d).onclick=close;
   const P0=P;$$('[data-op]',P).forEach(b=>b.onclick=async()=>{const op=b.dataset.op,body={id,op};
