@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-RQu0zZcF6gPXn0nYNlrjOQjfGhHXZIBnfrBagxCGk88='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-D4Y9gVhRMyaG/mG6o8TQcKUL3VXNm+uAEgGXL8VjP90='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Miftâh · Apprendre l'arabe du Coran, réciter et comprendre · gratuit</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -457,6 +457,14 @@ html.fmt-pc #bgbar:not(.mini) .bgb{flex:1 1 0;flex-wrap:nowrap;min-width:0}
 html.fmt-pc #bgbar .bgsk{flex:1 1 100%}
 html.fmt-pc #bgbar .bgb button{max-width:84px}
 html.fmt-pc #bgbar.mini .bgl{justify-content:center}
+/* PC seulement (15/12/2026) : lecteur replié sur une seule ligne fine, pour que les boutons des pages restent visibles */
+html.fmt-pc #bgbar.mini{display:flex;align-items:center;gap:18px;padding:3px 24px 4px}
+html.fmt-pc #bgbar.mini .bggr{margin:0;flex:0 1 34%;min-width:0;align-items:flex-start}
+html.fmt-pc #bgbar.mini .bggr small{max-width:100%;font-size:11px}
+html.fmt-pc #bgbar.mini .bgl{flex:1 1 auto;justify-content:flex-start}
+html.fmt-pc #bgbar.mini .bgb button{min-height:38px;min-width:58px;flex-direction:row;gap:5px;padding:2px 8px}
+html.fmt-pc #bgbar.mini .bgb button small{font-size:11px}
+html.fmt-pc body.bgon:has(#bgbar.mini){--bgh:48px}
 html.fmt-pc #plbar,html.fmt-pc .toast{left:calc(50% + var(--sbw)/2)}
 html.fmt-pc .gd{left:calc(50% + var(--sbw)/2)}
 html.fmt-pc #offdl{left:calc(var(--sbw) + 8px)}html.fmt-pc #offchip{left:calc(var(--sbw) + 8px)}
@@ -500,9 +508,11 @@ html:is(.fmt-pc,.fmt-tab)[data-pg=ab] #v:has(#ecw)>.card:not([id]):not(.trlink){
 html.fmt-pc #hmb{left:var(--sbw)}
 /* PC : pages de création en deux colonnes, le dessin fixé à gauche, les outils à droite */
 html.fmt-pc main#v:has(>.pin:not(.full)){max-width:none;margin:0 0 0 calc((100vw - var(--sbw))*.52);padding:24px 36px 64px 8px}
-html.fmt-pc main#v>.pin:not(.full){position:fixed!important;left:calc(var(--sbw) + 24px);top:calc(var(--hdh,66px) + 14px)!important;width:calc((100vw - var(--sbw))*.52 - 44px);max-height:calc(100vh - var(--hdh,66px) - 28px);overflow:auto;border-radius:16px;padding:10px;box-sizing:border-box;border:1px solid var(--line);box-shadow:0 10px 30px #0004}
-html.fmt-pc main#v>.pin:not(.full) canvas,html.fmt-pc main#v>.pin:not(.full) #mp svg{max-height:calc(100vh - var(--hdh,66px) - 150px)}
-html.fmt-pc main#v>.pin .vkbox{max-height:calc(100vh - var(--hdh,66px) - 130px)}
+html.fmt-pc main#v>.pin:not(.full){position:fixed!important;left:calc(var(--sbw) + 24px);top:calc(var(--hdh,66px) + 14px)!important;width:calc((100vw - var(--sbw))*.52 - 44px);max-height:calc(100vh - var(--hdh,66px) - 28px - var(--bgh,0px));overflow:auto;border-radius:16px;padding:10px;box-sizing:border-box;border:1px solid var(--line);box-shadow:0 10px 30px #0004}
+html.fmt-pc main#v>.pin:not(.full) canvas,html.fmt-pc main#v>.pin:not(.full) #mp svg{max-height:max(200px,calc(100vh - var(--hdh,66px) - var(--bgh,0px) - 300px))}
+html.fmt-pc main#v>.pin .vkbar{gap:5px;margin-top:5px}
+html.fmt-pc main#v>.pin .vkbar button{min-height:34px;padding:0 9px;font-size:13px}
+html.fmt-pc main#v>.pin .vkbox{max-height:max(200px,calc(100vh - var(--hdh,66px) - var(--bgh,0px) - 300px))}
 html.fmt-pc main#v:has(>.cview:not(.full)){max-width:1500px}
 html.fmt-pc main#v>.cview:not(.full){top:var(--hdh,66px)!important;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:repeat(12,auto) 1fr;column-gap:22px;align-items:start;padding:12px 0}
 html.fmt-pc main#v>.cview:not(.full)>.cprev{grid-column:1;grid-row:1/-1;height:calc(100vh - var(--hdh,66px) - 40px)}
@@ -1804,7 +1814,10 @@ function libPage(L){
 // Affichage commun à toutes les créations : dézoomer / ×1 / zoomer, zoom à deux doigts, plein écran, réduire
 function viewKit(pin){if(pin.dataset.vk)return;pin.dataset.vk=1;const el=pin.firstElementChild;if(!el||el.tagName==='P')return;const box=document.createElement('div');box.className='vkbox';pin.insertBefore(box,el);const inn=document.createElement('div');inn.className='vkin';box.appendChild(inn);inn.appendChild(el);
   const bar=document.createElement('div');bar.className='vkbar';bar.innerHTML='<button data-z="-" aria-label="Dézoomer">− Dézoomer</button><button data-z="1">×1</button><button data-z="+" aria-label="Zoomer">+ Zoomer</button><button data-z="f">⛶ Plein écran</button><button data-z="s">▴ Réduire</button><button data-z="c">➕ Ajouter cadre, texte… (Composer)</button><button data-z="q">🖋 Écrire au calame sur ce modèle</button>';box.after(bar);
-  let z=1;const set=(nz,cx,cy)=>{nz=Math.max(1,Math.min(16,nz));if(cx==null){cx=box.clientWidth/2;cy=box.clientHeight/2}const fx=(box.scrollLeft+cx)/(box.scrollWidth||1),fy=(box.scrollTop+cy)/(box.scrollHeight||1);z=nz;inn.style.width=(100*z)+'%';box.scrollLeft=fx*box.scrollWidth-cx;box.scrollTop=fy*box.scrollHeight-cy;bar.querySelector('[data-z="1"]').textContent='×'+Math.round(z*10)/10;bar.querySelector('[data-z="-"]').disabled=z<=1;bar.querySelector('[data-z="+"]').disabled=z>=16};
+  let z=1,fit=1;const set=(nz,cx,cy)=>{nz=Math.max(1,Math.min(16,nz));if(cx==null){cx=box.clientWidth/2;cy=box.clientHeight/2}const fx=(box.scrollLeft+cx)/(box.scrollWidth||1),fy=(box.scrollTop+cy)/(box.scrollHeight||1);z=nz;inn.style.width=(100*z*fit)+'%';box.scrollLeft=fx*box.scrollWidth-cx;box.scrollTop=fy*box.scrollHeight-cy;bar.querySelector('[data-z="1"]').textContent='×'+Math.round(z*10)/10;bar.querySelector('[data-z="-"]').disabled=z<=1;bar.querySelector('[data-z="+"]').disabled=z>=16};
+  // PC seulement : à ×1, le dessin entier tient dans la fenêtre (plus petit au besoin), pour que les boutons en dessous restent visibles
+  let fitting=false;const refit=()=>{if(fitting)return;if(!document.documentElement.classList.contains('fmt-pc')){if(fit!==1){fit=1;set(z)}return}fitting=true;const of=fit;fit=1;inn.style.width=(100*z)+'%';const mh=parseFloat(getComputedStyle(box).maxHeight)||0,h=inn.offsetHeight/z;const nf=mh&&h>mh?Math.max(.35,(mh-6)/h):1;fit=Math.abs(nf-of)<.01?of:nf;inn.style.width=(100*z*fit)+'%';fitting=false};
+  try{new ResizeObserver(()=>requestAnimationFrame(refit)).observe(el)}catch(e){}addEventListener('resize',refit);setTimeout(refit,60);setTimeout(refit,900);
   const full=on=>{on=on==null?!pin.classList.contains('full'):on;pin.classList.toggle('full',on);document.documentElement.classList.toggle('clfull',on);bar.querySelector('[data-z="f"]').textContent=on?'✕ Quitter le plein écran':'⛶ Plein écran';if(on)pin.classList.remove('small')};
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.z;if(k==='-')set(z/1.5);else if(k==='+')set(z*1.5);else if(k==='1')set(1);else if(k==='f')full();else if(k==='c'||k==='q'){if(k==='q')st.cpCal=1;vkCapture(inn).then(t=>sendToCompo(t,(v.querySelector('h2')||{}).textContent||'Ma création')).catch(()=>{delete st.cpCal;toast('Rien à envoyer pour l\'instant')})}else{if(pin.classList.contains('full'))full(false);const s=pin.classList.toggle('small');b.textContent=s?'▾ Agrandir':'▴ Réduire'}});
   let p0=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
