@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-1/gMbkirjC0h+hjJ//ZQeT6uU9EU2CrklHRdjPJd3sA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-8LANKyLTYWkV2BUN8OMmrR6MATLHQKbcrgkUhaEvfTU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Miftâh · Apprendre l'arabe du Coran, réciter et comprendre · gratuit</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -4604,31 +4604,33 @@ views._melodieC=async function(s0){
   function hiW(t){if(!wSp||!wEls.length)return;wVoiced();let k=wSp.findIndex(([a,b])=>t<b);if(k<0)k=wSp.length-1;if(k===curW)return;curW=k;wEls.forEach((e,i)=>{e.classList.toggle('cw',i===k);e.classList.toggle('pw',i<k)});const e=wEls[k],box=q('#mcv');if(e&&box.scrollHeight>box.clientHeight+4){const y=e.offsetTop-box.offsetTop-box.clientHeight/2+e.offsetHeight/2;box.scrollTo({top:Math.max(0,y),behavior:'smooth'})}}
   // --- frise
   // y : hauteur en tons au-dessus de la note de base ; k : 1 voix, 2 silence court relié, 3 longue pause (pointillés), 0 rien
-  const SMC=new Map();
+  const SMC=new Map(),SMG=Array.from({length:37},(_,k)=>Math.exp(-((k-18)**2)/(2*49)));
   function smo(A,b,i0,i1){if(b!==b||!A)return null;const M=170,a=Math.max(0,i0-M),z2=Math.min(A.length-1,i1+M),n=z2-a+1;if(n<2)return null;
     // vue « toute la sourate » : calcul gardé une demi-seconde
     if(n>4000){const key=(A===R?'r':'u')+a+'_'+z2+'_'+b,c=SMC.get(key);if(c&&performance.now()-c.t<600)return c.v;if(SMC.size>6)SMC.clear();const v2=smo0(A,b,a,z2,n);SMC.set(key,{t:performance.now(),v:v2});return v2}
     return smo0(A,b,a,z2,n)}
   function smo0(A,b,a,z2,n){const x=new Float32Array(n);
     for(let i=0;i<n;i++){const r=A[a+i];x[i]=r===r?(r-b)/2:NaN}
-    // repère local : médiane par blocs de 32 (0,32 s), pour ramener les sauts d'octave
-    const B=32,nb=Math.ceil(n/B),bm=new Float32Array(nb).fill(NaN);for(let k=0;k<nb;k++){const w=[];for(let i=k*B;i<Math.min(n,k*B+B);i++)if(x[i]===x[i])w.push(x[i]);if(w.length>=5){w.sort((p,q2)=>p-q2);bm[k]=w[w.length>>1]}}
+    // repère local : médiane sur environ 2 s autour, pour ramener les sauts d'octave
+    const B=32,nb=Math.ceil(n/B),bm=new Float32Array(nb).fill(NaN);for(let k=0;k<nb;k++){const w=[];for(let i=Math.max(0,(k-3)*B);i<Math.min(n,(k+4)*B);i++)if(x[i]===x[i])w.push(x[i]);if(w.length>=12){w.sort((p,q2)=>p-q2);bm[k]=w[w.length>>1]}}
     for(let k=0;k<nb;k++)if(bm[k]!==bm[k]){let l=k-1,r=k+1;while(l>=0&&bm[l]!==bm[l])l--;while(r<nb&&bm[r]!==bm[r])r++;bm[k]=l>=0&&r<nb?(bm[l]+bm[r])/2:l>=0?bm[l]:r<nb?bm[r]:NaN}
     for(let i=0;i<n;i++){if(x[i]!==x[i])continue;const ref=bm[(i/B)|0];if(ref!==ref)continue;let d=x[i]-ref;if(Math.abs(d)>4.5){x[i]-=6*Math.round(d/6);d=x[i]-ref}if(Math.abs(d)>4.5)x[i]=NaN}
-    // médiane sur 7 points : retire les pics d'une mesure isolée
-    const m=new Float32Array(n).fill(NaN),w7=[];for(let i=0;i<n;i++){if(x[i]!==x[i])continue;w7.length=0;for(let k=-3;k<=3;k++){const v2=x[i+k];if(v2===v2&&v2!==undefined)w7.push(v2)}if(w7.length>=3){w7.sort((p,q2)=>p-q2);m[i]=w7[w7.length>>1]}}
+    // début et fin de chaque bout de voix (attaque, souffle) : mesures instables, retirées
+    for(let i=0;i<n;){if(x[i]!==x[i]){i++;continue}let j=i;while(j<n&&x[j]===x[j])j++;const c=j-i>=24?5:j-i>=14?3:0;for(let k=0;k<c;k++){x[i+k]=NaN;x[j-1-k]=NaN}i=j}
+    // médiane sur 11 points : retire les pics d'une mesure isolée
+    const m=new Float32Array(n).fill(NaN),w7=[];for(let i=0;i<n;i++){if(x[i]!==x[i])continue;w7.length=0;for(let k=-5;k<=5;k++){const v2=x[i+k];if(v2===v2&&v2!==undefined)w7.push(v2)}if(w7.length>=3){w7.sort((p,q2)=>p-q2);m[i]=w7[w7.length>>1]}}
     // bouts de voix de moins de 80 ms : bruit (souffle, consonne)
     for(let i=0;i<n;){if(m[i]!==m[i]){i++;continue}let j=i;while(j<n&&m[j]===m[j])j++;if(j-i<8&&i>0&&j<n)for(let k=i;k<j;k++)m[k]=NaN;i=j}
     const y=new Float32Array(n),kd=new Uint8Array(n);for(let i=0;i<n;i++)if(m[i]===m[i]){y[i]=m[i];kd[i]=1}
     // silences : reliés par une courbe douce (jusqu'à 1,5 s en trait plein, au-delà en pointillés)
     let last=-1;for(let i=0;i<n;i++){if(!kd[i])continue;if(last>=0&&i-last>1){const g=i-last,ya=y[last],yb=y[i],kk=g<=150?2:3;for(let k=last+1;k<i;k++){const u=(k-last)/g,e=(1-Math.cos(Math.PI*u))/2;y[k]=ya+(yb-ya)*e;kd[k]=kk}}last=i}
-    // lissage (gaussienne sur ±80 ms)
-    const G=[1,4,10,19,28,32,28,19,10,4,1],o=new Float32Array(n);for(let i=0;i<n;i++){if(!kd[i])continue;let s2=0,w2=0;for(let k=-5;k<=5;k++){const j=i+k;if(j<0||j>=n||!kd[j])continue;s2+=y[j]*G[k+5];w2+=G[k+5]}o[i]=Math.max(-1.8,Math.min(5.8,s2/w2))}
+    // lissage (gaussienne, écart 70 ms, sur ±180 ms)
+    const o=new Float32Array(n);for(let i=0;i<n;i++){if(!kd[i])continue;let s2=0,w2=0;for(let k=-18;k<=18;k++){const j=i+k;if(j<0||j>=n||!kd[j])continue;const g=SMG[k+18];s2+=y[j]*g;w2+=g}o[i]=Math.max(-6,Math.min(9,s2/w2))}
     return {a,y:o,k:kd}}
   function draw(t,all){const dpr=Math.min(3,devicePixelRatio||1),W=cv.clientWidth||340,H=230;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0c1311';ctx.fillRect(0,0,W,H);if(!R)return;
     // la barre de lecture reste au milieu : la frise défile, ce qui va venir est déjà dessiné en plus pâle
-    const Lf=40,Rg=W-6,top=12,bot=H-34,span=win>=999?Math.max(10,dur):win,t0=win>=999?0:t-span/2,X=x=>Lf+(x-t0)/span*(Rg-Lf),Y=v=>bot-(v+1)/7*(bot-top);
-    ctx.font='10px system-ui,sans-serif';ctx.textBaseline='middle';for(let k=-1;k<=5;k++){const y=Y(k);ctx.strokeStyle=k===0?'rgba(232,184,74,.35)':'rgba(255,255,255,.07)';ctx.setLineDash(k===0?[4,4]:[]);ctx.beginPath();ctx.moveTo(Lf,y);ctx.lineTo(Rg,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=k===0?'#e8b84a':'rgba(255,255,255,.4)';ctx.fillText(k===0?'Base':(k>0?'+':'')+k,4,y)}
+    const Lf=40,Rg=W-6,top=12,bot=H-34,span=win>=999?Math.max(10,dur):win,t0=win>=999?0:t-span/2,X=x=>Lf+(x-t0)/span*(Rg-Lf),Y=v=>bot-(v-YL)/(YH-YL)*(bot-top);
+    ctx.font='10px system-ui,sans-serif';ctx.textBaseline='middle';for(let k=YL;k<=YH;k++){const y=Y(k);ctx.strokeStyle=k===0?'rgba(232,184,74,.35)':'rgba(255,255,255,.07)';ctx.setLineDash(k===0?[4,4]:[]);ctx.beginPath();ctx.moveTo(Lf,y);ctx.lineTo(Rg,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=k===0?'#e8b84a':'rgba(255,255,255,.4)';ctx.fillText(k===0?'Base':(k>0?'+':'')+k,4,y)}
     if(tim){ctx.textAlign='center';ctx.font='11px system-ui,sans-serif';tim.forEach(([a0,a1],i)=>{const x=X(a0/1000);if(a1/1000<t0||a0/1000>t0+span)return;ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke();const xm=X((a0+a1)/2000),on=curA===i+1;if(X(a1/1000)-x>22||on){ctx.fillStyle=on?'#e8b84a':'rgba(255,255,255,.5)';ctx.fillText('v. '+(i+1),Math.max(Lf+14,Math.min(Rg-14,xm)),H-22)}
       if(res&&res.V[i]&&!res.V[i].skip){const sc=res.V[i].score;ctx.fillStyle=sc>=80?'#5fd39a':sc>=55?'#e8b84a':'#ff7a6b';ctx.fillRect(x+1,H-12,Math.max(2,X(a1/1000)-x-2),4)}});ctx.textAlign='left'}
     const bR2=res?res.bR:bR,bU2=res?res.bU:bU,sh=res?res.lag:0;
@@ -4639,8 +4641,9 @@ views._melodieC=async function(s0){
         for(let n=0;n<pts.length;n++){const q2=pts[n];const ok=q2&&(kind===3?q2[2]===3:q2[2]!==3);if(ok)seg.push(q2);else{if(q2&&seg.length)seg.push(q2);fl()}}fl();ctx.stroke()};
       ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.shadowColor=glow?col:'transparent';ctx.shadowBlur=glow?10:0;path(1);ctx.shadowBlur=0;
       ctx.globalAlpha=.45;ctx.lineWidth=Math.max(1.2,w*.5);ctx.setLineDash([3,5]);path(3);ctx.setLineDash([]);ctx.globalAlpha=1};
+    ctx.save();ctx.beginPath();ctx.rect(Lf-2,top-4,Rg-Lf+8,bot-top+8);ctx.clip();
     if(all){curve(R,bR2,'#e8b84a',3,0,1e9,true,0)}else{curve(R,bR2,'rgba(232,184,74,.32)',2,t,1e9,false,0);curve(R,bR2,'#e8b84a',3,0,t,true,0)}
-    if(U)curve(U,bU2,'#4fd1e8',2.5,0,all?1e9:t,false,sh);
+    if(U)curve(U,bU2,'#4fd1e8',2.5,0,all?1e9:t,false,sh);ctx.restore();
     const px=X(t);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bot);ctx.stroke();
     {const i=Math.round(t*100),P=smo(R,bR2,i-1,i+1);if(P&&P.k[i-P.a]===1||P&&P.k[i-P.a]===2){ctx.fillStyle='#ffd36b';ctx.shadowColor='#ffd36b';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(px,Y(P.y[i-P.a]),5,0,7);ctx.fill();ctx.shadowBlur=0}}
     q('#mlwin').textContent=win>=999?'Toute la sourate':'Zoom : '+win+' s'}
@@ -4660,7 +4663,7 @@ views._melodieC=async function(s0){
       return true}catch(e){st1('Mesure de la voix impossible sur ce navigateur.');return false}}
 
   // --- la frise est mesurée sur le fichier lui-même, par morceaux de 20 s, en avance sur la lecture : elle est là dès la première seconde, au bon moment
-  let AZ=null,DCX=null;const MBR=[[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]],MSR=[[44100,48000,32000],[22050,24000,16000],[11025,12000,8000]];
+  let AZ=null,DCX=null,YL=-1,YH=5;const MBR=[[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]],MSR=[[44100,48000,32000],[22050,24000,16000],[11025,12000,8000]];
   function anaStop(){if(AZ)AZ.off=1;AZ=null}
   function mLen(b,p){if(b[p]!==255||(b[p+1]&224)!==224)return 0;const ver=(b[p+1]>>3)&3,lay=(b[p+1]>>1)&3,bi=b[p+2]>>4,si=(b[p+2]>>2)&3;if(ver===1||lay!==1||!bi||bi===15||si===3)return 0;const v1=ver===3;return Math.floor((v1?144:72)*MBR[v1?0:1][bi]*1000/MSR[v1?0:ver===2?1:2][si])+((b[p+2]>>1)&1)}
   function mSync(b){for(let p=0;p<b.length-8;p++){const l=mLen(b,p);if(!l||p+l+4>=b.length)continue;const l2=mLen(b,p+l);if(l2&&(p+l+l2+4>=b.length||mLen(b,p+l+l2)))return p}return -1}
@@ -4677,14 +4680,16 @@ views._melodieC=async function(s0){
     }catch(e){if(AZ===z)z.fail=1}})()}
   async function anaChunk(z,url,k,CH,a0,bps,size,RR,SS){const s0=Math.max(a0,Math.floor(a0+(k*CH-1.5)*bps)),e0=Math.min(size-1,Math.ceil(a0+((k+1)*CH+.6)*bps));
     const r=await fetch(url,{headers:{Range:'bytes='+s0+'-'+e0}});if(r.status!==206)throw 0;const b=new Uint8Array(await r.arrayBuffer());if(z.off)return;
-    const p=k?mSync(b):0;if(p<0)throw 0;const tS=(s0+p-a0)/bps,buf=await dec(b.slice(p).buffer);if(z.off||AZ!==z)return;
+    const p=mSync(b);if(p<0)throw 0;const tS=(s0+p-a0)/bps,buf=await dec(b.slice(p).buffer);if(z.off||AZ!==z)return;
     const {x,fs}=melDec(buf.getChannelData(0),buf.sampleRate),W=Math.round(fs*.04),tMin=Math.floor(fs/650),tMax=Math.ceil(fs/65),d=new Float32Array(tMax+2),off=(k?MDLY:0);
     const i0=Math.max(Math.round(k*CH*100),Math.ceil((tS+(k?.5:0))*100)),i1=Math.min(RR.length-1,Math.floor(Math.min((k+1)*CH+.3,tS+(x.length-W-tMax)/fs)*100));
     const F=new Float32Array(Math.max(0,i1-i0+1)),E=new Float32Array(F.length);
     for(let i=i0;i<=i1;i++){const o=Math.round((i/100-tS+off)*fs)-(W>>1);if(o<0)continue;let e=0;for(let j=0;j<W;j++){const v=x[o+j];e+=v*v}E[i-i0]=Math.sqrt(e/W);F[i-i0]=E[i-i0]<1e-4?0:yin1(x,o,W,tMin,tMax,fs,d);if((i-i0)%300===299){await pause(0);if(z.off)return}}
     const se=[...E].sort((a,b2)=>a-b2);z.e95=Math.max(z.e95,se[Math.floor(se.length*.95)]||0);const thr=Math.max(1e-3,.07*z.e95);
     for(let i=i0;i<=i1;i++){const f=F[i-i0];RR[i]=f>60&&f<700&&E[i-i0]>=thr?12*Math.log2(f/55):NaN;SS[i]=2}
-    if(!frR){bR=p10(RR)}}
+    if(!frR){bR=p10(RR)}
+    // l'échelle de la frise s'élargit si le récitateur descend sous la note de base (introduction plus grave, par exemple)
+    {const P=smo(RR,bR,i0,i1);if(P)for(let i=i0-P.a;i<=i1-P.a&&i<P.k.length;i++)if(P.k[i]===1){YL=Math.max(-6,Math.min(YL,Math.floor(P.y[i]-.2)));YH=Math.min(9,Math.max(YH,Math.ceil(P.y[i]+.2)))}}}
   // garde le lecteur muet devant la lecture (seulement si le fichier ne peut pas être lu par morceaux) : en double vitesse s'il est en retard, en pause s'il est trop loin
   function laStep(t){if(!la||!SEEN||(AZ&&!AZ.fail))return;if(la.src!==ca.src){la.src=ca.src;return}const lt=la.currentTime||0;
     if(lt<t-.3||lt>t+LEAD*3){let k=Math.round(t*100);while(k<SEEN.length&&SEEN[k]&&k<Math.round((t+LEAD)*100))k++;try{la.currentTime=k/100}catch(e){}return}
@@ -4705,7 +4710,7 @@ views._melodieC=async function(s0){
     ca.src=bgUrl(s,1,rec);ca.load();await new Promise(r=>{const ok=()=>{ca.removeEventListener('loadedmetadata',ok);r()};ca.addEventListener('loadedmetadata',ok);ca.addEventListener('error',ok,{once:true});setTimeout(r,15000)});
     dur=ca.duration&&isFinite(ca.duration)?ca.duration:0;if(!dur){st1('Cette sourate n\'a pas pu être chargée. Vérifie ta connexion internet.');return}
     if(!tim&&L){const len=L.ay.map(a=>a.map(w=>w.a).join(' ').length),T=len.reduce((x,y)=>x+y,0);let acc=dur*.04*1000;tim=len.map(l=>{const a=acc;acc+=l/T*dur*.96*1000;return [a,acc]})}
-    R=new Float32Array(Math.ceil(dur*100)+200).fill(NaN);SEEN=new Uint8Array(R.length);bR=NaN;frR=false;if(la){la.pause()}anaStart(ca.src);{const e=q('#mcrn');if(e)e.textContent=recName()}q('#mcpos').max=dur;q('#mctb').textContent=fmt(dur);showV(0);draw(0);pgUI();st1(est?'Pas de minutage pour ce récitateur : le verset affiché est approximatif.':'')}
+    R=new Float32Array(Math.ceil(dur*100)+200).fill(NaN);SEEN=new Uint8Array(R.length);bR=NaN;YL=-1;YH=5;frR=false;if(la){la.pause()}anaStart(ca.src);{const e=q('#mcrn');if(e)e.textContent=recName()}q('#mcpos').max=dur;q('#mctb').textContent=fmt(dur);showV(0);draw(0);pgUI();st1(est?'Pas de minutage pour ce récitateur : le verset affiché est approximatif.':'')}
   function pgUI(){const el=q('#mcpg');if(!el)return;const P=(st.melpv||{})[s],nA=L&&L.ay?L.ay.length:0;if(!P||!nA){el.innerHTML='';return}
     const ok=Object.keys(P.v||{}).length,pc=Math.round(ok/nA*100);let gap=0;for(let n=1;n<=nA;n++)if(!P.v[n]){gap=n;break}const last=Math.min(nA,P.last||1);
     el.innerHTML=`<div class="card mcpgc"><b>${P.done?'✓ Sourate réussie : badge obtenu':'Chemin parcouru'}</b> <span class="mut">${ok} / ${nA} verset${nA>1?'s':''} réussi${ok>1?'s':''} (${pc} %)</span>
