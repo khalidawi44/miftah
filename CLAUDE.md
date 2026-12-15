@@ -55,6 +55,8 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Le format est donné par la classe sur `<html>` : `fmt-tel`, `fmt-tab`, `fmt-pc` (script de démarrage). Le téléphone garde la présentation de base ; tablette et PC sont des ajouts CSS sous ces classes.
 - Sur tablette et PC, pas d'émoticônes : elles sont remplacées par les icônes dessinées (`ICO`, trait doré sur tuile en dégradé). Toute nouvelle émoticône utilisée dans l'interface doit recevoir son icône dans `ICO`.
 - Tester chaque livraison en 390 × 844 (téléphone), 820 × 1180 (tablette) et 1440 × 900 (PC).
+- Séparer les supports (règle du 15/12/2026) : quand Fabrice signale un problème sur un format (ex. téléphone), ne toucher QUE ce format (`html.fmt-tel …`) ; vérifier par capture avant/après que tablette et PC ne bougent pas (seules les nouvelles fonctions communes peuvent apparaître).
+- Téléphone, pages de création : pas de boutons flottants Retour / ↑ sur les réglages ; le Retour est rangé au début de la barre d'onglets (`.gbin`).
 - PC : le menu de gauche se replie (bouton « », icônes seules, choix gardé), la largeur est la variable CSS `--sbw` : tout élément fixé en bas ou à gauche (lecteur `#bgbar`, `#plbar`, messages) doit en tenir compte.
 
 ## 11. Tout suit le compte (règle du 14/12/2026)
