@@ -63,3 +63,9 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Préférences, favoris, playlists, programme, créations, réglages : tout ce que l'utilisateur fait doit être retrouvé sur tous ses appareils une fois connecté.
 - Donc toute nouvelle donnée utilisateur va dans `st` (jamais dans une clé `localStorage` à part), elle part avec `push()` et revient avec `merge()`/`mergeRest()`.
 - Seuls restent propres à l'appareil : les clés de `SYNC_KEEP` (session, lecteur ouvert ou replié, autorisation du micro…). Le vrai nom (`st.name`) n'est jamais envoyé.
+
+## 12. Tout se trouve facilement (règle du 15/12/2026)
+- Le menu ☰ « Tout Miftâh » (`HMB` dans `index.html`) range les rubriques par but (« Je veux… ») : Lire et écouter, Réciter et mémoriser, Apprendre l'arabe, Comprendre la religion, Créer et imprimer, Progrès et diplômes, Compte et réglages.
+- Chaque rubrique a une ligne « à quoi ça sert » et des mots-clés (synonymes, sans accents) pour la recherche. Les sous-modes utiles ont leur propre entrée (ex. « Mélodie : sourate entière »).
+- Tout nouvel outil ou mode doit être ajouté à `HMB` avec sa description et ses mots-clés dans le même commit, sinon personne ne le trouve.
+- En haut du menu : « Mes raccourcis » (☆ pour épingler, `st.pins`) et « Ouvert récemment » (`st.rcnt`), qui suivent le compte.
