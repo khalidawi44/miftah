@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-DOOYi+4FtysV9JAQixzO6pzDx2wl7eOkHxlMwxRgjEI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-1/gMbkirjC0h+hjJ//ZQeT6uU9EU2CrklHRdjPJd3sA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Miftâh · Apprendre l'arabe du Coran, réciter et comprendre · gratuit</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -1051,8 +1051,8 @@ PL.addEventListener('play',()=>{plUI();if(plq&&!plq.mq)requestAnimationFrame(klo
   addEventListener('touchend',()=>{if(ok){ind().textContent='Mise à jour…';try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).finally(()=>location.reload())}catch(e){location.reload()}setTimeout(()=>location.reload(),2500)}else reset();tm=null},{passive:true})})();
 // ---------- Prière : position, ville, adhan au choix, notifications, rappel à l'heure (toutes les pages)
 const PRN5={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
-const ADH=[['yt','Adhan (vidéo YouTube)','list:PLEd7S9YY8Sbo','Par défaut'],['aqsa','Adhan d\'Al-Aqsa · ‘Azzâm Ad-Duwayk','Iy4dDaWINvs','Vidéo YouTube'],['file','Mon fichier audio','','Un mp3 ou m4a de ton téléphone'],['bip','Simple signal sonore','','Trois notes courtes']];
-let ADHM=[];fetch('adhan/index.json').then(r=>r.json()).then(j=>{ADHM=(j.v||[]).filter(x=>x&&x.f&&/^[a-z0-9_-]+\.mp3$/i.test(x.f));if(ADHM.length&&st.pr&&(!st.pr.src||st.pr.src==='yt')&&!st.pr.srcset){st.pr.src='mp3:'+ADHM[0].f;save()}}).catch(()=>{});
+const ADH=[['yt','Adhan (vidéo YouTube)','list:PLEd7S9YY8Sbo','Demande internet'],['file','Mon fichier audio','','Un mp3 ou m4a de ton téléphone'],['bip','Simple signal sonore','','Trois notes courtes']];
+let ADHM=[];fetch('adhan/index.json').then(r=>r.json()).then(j=>{ADHM=(j.v||[]).filter(x=>x&&x.f&&/^[a-z0-9_-]+\.mp3$/i.test(x.f));if(st.pr&&st.pr.src==='aqsa'&&ADHM.some(x=>x.f==='aqsa.mp3')){st.pr.src='mp3:aqsa.mp3';save()}if(ADHM.length&&st.pr&&(!st.pr.src||st.pr.src==='yt')&&!st.pr.srcset){st.pr.src='mp3:'+ADHM[0].f;save()}}).catch(()=>{});
 function adhList(){return [...ADHM.map(x=>['mp3:'+x.f,x.n,'',x.d||'Son MP3, marche sans connexion']),...ADH.filter(a=>!a[2]),...ADH.filter(a=>a[2]).map(a=>[a[0],a[1],a[2],'Vidéo YouTube, demande internet'])]}
 function prS(){if(!st.pr||typeof st.pr!=='object')st.pr={};const D0={lat:47.2184,lng:-1.5536,city:'Nantes',m:'uoif',asr:1,off:{},on:false,which:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1},played:{},src:'yt'};for(const k in D0)if(st.pr[k]==null)st.pr[k]=D0[k];if(ADHM.length&&!st.pr.srcset&&st.pr.src==='yt')st.pr.src='mp3:'+ADHM[0].f;return st.pr}
 const prSet=()=>!!(st.pr&&(st.pr.set||(st.pr.city&&st.pr.city!=='Nantes')||st.pr.lat!==47.2184));
@@ -1073,7 +1073,7 @@ async function locSheet(){sh.innerHTML=`<h3 style="margin:6px 0 4px">📍 Où es
     r.innerHTML=R.slice(0,8).map(([_,c],i)=>`<button data-c="${i}" style="display:flex;justify-content:space-between;text-align:start;min-height:48px"><span><b>${esc(c[0])}</b></span><small class="mut">${esc(CNAME(c[1]))}</small></button>`).join('')||'<p class="mut" style="margin:0;font-size:14px">Aucune ville trouvée. Essaie une ville proche.</p>';
     r.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=R[+b.dataset.c][1];sh.classList.remove('open');prPick({lat:c[2],lng:c[3],city:c[0],cc:c[1],tz:c[4]},'ville')})};setTimeout(()=>{try{q.focus()}catch(e){}},300)}
 function ytBeep(){try{unlock();const c=window._ac;[0,.6,1.2].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,c.currentTime+t+.05);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.5);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.55)})}catch(e){}}
-function adhanGo(src){const s=prS(),k=src||s.src||'yt';if(k.startsWith('mp3:')){try{stopAdhan();aud.src='adhan/'+k.slice(4);aud.play().catch(()=>{});return}catch(e){}}const a=ADH.find(x=>x[0]===k)||ADH[0];if(a[2])return ytPlay(a[2],'🕌 '+a[1]);if(k==='file')return playAdhan();ytBeep()}
+function adhanGo(src){const s=prS();let k=src||s.src||'yt';if(k==='aqsa')k='mp3:aqsa.mp3';if(k.startsWith('mp3:')){try{stopAdhan();aud.src='adhan/'+k.slice(4);aud.play().catch(()=>{});return}catch(e){}}const a=ADH.find(x=>x[0]===k)||ADH[0];if(a[2])return ytPlay(a[2],'🕌 '+a[1]);if(k==='file')return playAdhan();ytBeep()}
 function adhanBar(k,t){let b=document.getElementById('adhb');if(b)b.remove();b=document.createElement('div');b.id='adhb';b.innerHTML=`<span class="ai" aria-hidden="true">🕌</span><div style="flex:1;min-width:0"><b>${k?'C\'est l\'heure de '+esc(PRN5[k]):'L\'adhan'}</b><small>${t?esc(hmF(t))+' · ':''}${esc(prS().city||'')}</small></div><button class="p" id="adhp">▶ Adhan</button><button id="adhx" aria-label="Fermer">✕</button>`;document.body.appendChild(b);
   b.querySelector('#adhp').onclick=()=>{adhanGo();b.remove()};b.querySelector('#adhx').onclick=()=>b.remove();setTimeout(()=>{if(b.isConnected)b.remove()},15*60000)}
 function prCheck(){try{if(!st.pr||!prSet())return;const s=prS(),now=new Date(),t=prTimes(now),day=today();for(const k of Object.keys(PRN5)){const dt=now-t[k],key=day+k;if(s.on&&s.which[k]&&dt>=0&&dt<12e4&&!s.played[key]){s.played={[key]:1};save();adhanBar(k,t[k]);try{adhanGo()}catch(e){}}}const el=document.getElementById('prbn');if(el)el.innerHTML=prBlockIn()}catch(e){}}
@@ -4353,6 +4353,7 @@ function restoreY(){const h=location.hash||'#accueil',y=SCY[h]||0;if(!navBack||!
 // ---------- La mélodie de la récitation : frise de la voix du récitateur, et comparaison avec la sienne (hauteur et rythme)
 const MELC=new Map();
 const MELRECS=()=>RECS.filter(r=>TIMED.has(r[0]));
+const MDLY=0;// décalage du décodeur pour un morceau pris au milieu du fichier (mesuré)
 function yin1(x,o,W,tMin,tMax,fs,d){let run=0,best=-1;d[0]=1;
   for(let t=1;t<=tMax;t++){let s=0;for(let j=0;j<W;j++){const df=x[o+j]-x[o+j+t];s+=df*df}run+=s;d[t]=run?s*t/run:1}
   for(let t=tMin;t<tMax;t++){if(d[t]<.2){while(t+1<tMax&&d[t+1]<d[t])t++;best=t;break}}
@@ -4602,6 +4603,28 @@ views._melodieC=async function(s0){
     const L2=wSp.map(([x,y])=>y-x),T=L2.reduce((x,y)=>x+y,0);let acc=0,i=a,cnt=0;const out=[];for(const l of L2){const need=acc+l/T*vo,s0=i;while(i<b&&cnt<need){if(R[i]===R[i])cnt++;i++}while(i<b&&R[i]!==R[i]&&out.length<L2.length-1&&cnt>=need)i++;out.push([s0/100,i/100]);acc=need}out[out.length-1][1]=b/100;out.v=1;wSp=out;curW=-1}
   function hiW(t){if(!wSp||!wEls.length)return;wVoiced();let k=wSp.findIndex(([a,b])=>t<b);if(k<0)k=wSp.length-1;if(k===curW)return;curW=k;wEls.forEach((e,i)=>{e.classList.toggle('cw',i===k);e.classList.toggle('pw',i<k)});const e=wEls[k],box=q('#mcv');if(e&&box.scrollHeight>box.clientHeight+4){const y=e.offsetTop-box.offsetTop-box.clientHeight/2+e.offsetHeight/2;box.scrollTo({top:Math.max(0,y),behavior:'smooth'})}}
   // --- frise
+  // y : hauteur en tons au-dessus de la note de base ; k : 1 voix, 2 silence court relié, 3 longue pause (pointillés), 0 rien
+  const SMC=new Map();
+  function smo(A,b,i0,i1){if(b!==b||!A)return null;const M=170,a=Math.max(0,i0-M),z2=Math.min(A.length-1,i1+M),n=z2-a+1;if(n<2)return null;
+    // vue « toute la sourate » : calcul gardé une demi-seconde
+    if(n>4000){const key=(A===R?'r':'u')+a+'_'+z2+'_'+b,c=SMC.get(key);if(c&&performance.now()-c.t<600)return c.v;if(SMC.size>6)SMC.clear();const v2=smo0(A,b,a,z2,n);SMC.set(key,{t:performance.now(),v:v2});return v2}
+    return smo0(A,b,a,z2,n)}
+  function smo0(A,b,a,z2,n){const x=new Float32Array(n);
+    for(let i=0;i<n;i++){const r=A[a+i];x[i]=r===r?(r-b)/2:NaN}
+    // repère local : médiane par blocs de 32 (0,32 s), pour ramener les sauts d'octave
+    const B=32,nb=Math.ceil(n/B),bm=new Float32Array(nb).fill(NaN);for(let k=0;k<nb;k++){const w=[];for(let i=k*B;i<Math.min(n,k*B+B);i++)if(x[i]===x[i])w.push(x[i]);if(w.length>=5){w.sort((p,q2)=>p-q2);bm[k]=w[w.length>>1]}}
+    for(let k=0;k<nb;k++)if(bm[k]!==bm[k]){let l=k-1,r=k+1;while(l>=0&&bm[l]!==bm[l])l--;while(r<nb&&bm[r]!==bm[r])r++;bm[k]=l>=0&&r<nb?(bm[l]+bm[r])/2:l>=0?bm[l]:r<nb?bm[r]:NaN}
+    for(let i=0;i<n;i++){if(x[i]!==x[i])continue;const ref=bm[(i/B)|0];if(ref!==ref)continue;let d=x[i]-ref;if(Math.abs(d)>4.5){x[i]-=6*Math.round(d/6);d=x[i]-ref}if(Math.abs(d)>4.5)x[i]=NaN}
+    // médiane sur 7 points : retire les pics d'une mesure isolée
+    const m=new Float32Array(n).fill(NaN),w7=[];for(let i=0;i<n;i++){if(x[i]!==x[i])continue;w7.length=0;for(let k=-3;k<=3;k++){const v2=x[i+k];if(v2===v2&&v2!==undefined)w7.push(v2)}if(w7.length>=3){w7.sort((p,q2)=>p-q2);m[i]=w7[w7.length>>1]}}
+    // bouts de voix de moins de 80 ms : bruit (souffle, consonne)
+    for(let i=0;i<n;){if(m[i]!==m[i]){i++;continue}let j=i;while(j<n&&m[j]===m[j])j++;if(j-i<8&&i>0&&j<n)for(let k=i;k<j;k++)m[k]=NaN;i=j}
+    const y=new Float32Array(n),kd=new Uint8Array(n);for(let i=0;i<n;i++)if(m[i]===m[i]){y[i]=m[i];kd[i]=1}
+    // silences : reliés par une courbe douce (jusqu'à 1,5 s en trait plein, au-delà en pointillés)
+    let last=-1;for(let i=0;i<n;i++){if(!kd[i])continue;if(last>=0&&i-last>1){const g=i-last,ya=y[last],yb=y[i],kk=g<=150?2:3;for(let k=last+1;k<i;k++){const u=(k-last)/g,e=(1-Math.cos(Math.PI*u))/2;y[k]=ya+(yb-ya)*e;kd[k]=kk}}last=i}
+    // lissage (gaussienne sur ±80 ms)
+    const G=[1,4,10,19,28,32,28,19,10,4,1],o=new Float32Array(n);for(let i=0;i<n;i++){if(!kd[i])continue;let s2=0,w2=0;for(let k=-5;k<=5;k++){const j=i+k;if(j<0||j>=n||!kd[j])continue;s2+=y[j]*G[k+5];w2+=G[k+5]}o[i]=Math.max(-1.8,Math.min(5.8,s2/w2))}
+    return {a,y:o,k:kd}}
   function draw(t,all){const dpr=Math.min(3,devicePixelRatio||1),W=cv.clientWidth||340,H=230;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0c1311';ctx.fillRect(0,0,W,H);if(!R)return;
     // la barre de lecture reste au milieu : la frise défile, ce qui va venir est déjà dessiné en plus pâle
     const Lf=40,Rg=W-6,top=12,bot=H-34,span=win>=999?Math.max(10,dur):win,t0=win>=999?0:t-span/2,X=x=>Lf+(x-t0)/span*(Rg-Lf),Y=v=>bot-(v+1)/7*(bot-top);
@@ -4609,16 +4632,17 @@ views._melodieC=async function(s0){
     if(tim){ctx.textAlign='center';ctx.font='11px system-ui,sans-serif';tim.forEach(([a0,a1],i)=>{const x=X(a0/1000);if(a1/1000<t0||a0/1000>t0+span)return;ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke();const xm=X((a0+a1)/2000),on=curA===i+1;if(X(a1/1000)-x>22||on){ctx.fillStyle=on?'#e8b84a':'rgba(255,255,255,.5)';ctx.fillText('v. '+(i+1),Math.max(Lf+14,Math.min(Rg-14,xm)),H-22)}
       if(res&&res.V[i]&&!res.V[i].skip){const sc=res.V[i].score;ctx.fillStyle=sc>=80?'#5fd39a':sc>=55?'#e8b84a':'#ff7a6b';ctx.fillRect(x+1,H-12,Math.max(2,X(a1/1000)-x-2),4)}});ctx.textAlign='left'}
     const bR2=res?res.bR:bR,bU2=res?res.bU:bU,sh=res?res.lag:0;
-    // courbe lissée (moyenne glissante, puis tracé en courbes douces)
-    const curve=(A,b,col,w,from,to,glow,shift)=>{if(b!==b)return;const i0=Math.max(0,Math.floor(Math.max(from,t0)*100)),i1=Math.min(A.length-1,Math.ceil(Math.min(to,t0+span)*100));if(i1<=i0)return;
-      ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowColor=glow?col:'transparent';ctx.shadowBlur=glow?10:0;ctx.beginPath();let seg=[],pv=NaN;
-      const flush=()=>{if(seg.length>1){ctx.moveTo(seg[0][0],seg[0][1]);for(let k=1;k<seg.length-1;k++){const mx=(seg[k][0]+seg[k+1][0])/2,my=(seg[k][1]+seg[k+1][1])/2;ctx.quadraticCurveTo(seg[k][0],seg[k][1],mx,my)}const l=seg[seg.length-1];ctx.lineTo(l[0],l[1])}seg=[]};
-      const step=Math.max(1,Math.round(span/W*100/2));
-      for(let i=i0;i<=i1;i+=step){let sm=0,n=0;for(let k=-3;k<=3;k++){const r=A[i+k+shift];if(r===r&&r!==undefined){sm+=r;n++}}const raw=A[i+shift];if(!(raw===raw&&raw!==undefined)||n<3){flush();pv=NaN;continue}const val=(sm/n-b)/2;if(val>6.5||val<-2.5){flush();pv=NaN;continue}if(pv===pv&&Math.abs(val-pv)>1.2)flush();pv=val;seg.push([X(i/100),Y(val)])}flush();ctx.stroke();ctx.shadowBlur=0};
+    // courbe continue : octaves corrigées, petits bouts parasites retirés, silences courts reliés en douceur, puis lissage
+    const curve=(A,b,col,w,from,to,glow,shift)=>{if(b!==b)return;const lo=Math.max(from,t0),hi=Math.min(to,t0+span);if(hi<=lo)return;const P=smo(A,b,Math.floor(lo*100)+shift,Math.ceil(hi*100)+shift);if(!P)return;
+      const step=Math.max(1,Math.round(span/W*100/2)),pts=[];for(let i=Math.floor(lo*100);i<=Math.ceil(hi*100);i+=step){const j=i+shift-P.a,kd=P.k[j];pts.push(kd?[X(i/100),Y(P.y[j]),kd]:null)}
+      const path=(kind)=>{ctx.beginPath();let seg=[];const fl=()=>{if(seg.length>1){ctx.moveTo(seg[0][0],seg[0][1]);for(let k=1;k<seg.length-1;k++)ctx.quadraticCurveTo(seg[k][0],seg[k][1],(seg[k][0]+seg[k+1][0])/2,(seg[k][1]+seg[k+1][1])/2);const l=seg[seg.length-1];ctx.lineTo(l[0],l[1])}seg=[]};
+        for(let n=0;n<pts.length;n++){const q2=pts[n];const ok=q2&&(kind===3?q2[2]===3:q2[2]!==3);if(ok)seg.push(q2);else{if(q2&&seg.length)seg.push(q2);fl()}}fl();ctx.stroke()};
+      ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.shadowColor=glow?col:'transparent';ctx.shadowBlur=glow?10:0;path(1);ctx.shadowBlur=0;
+      ctx.globalAlpha=.45;ctx.lineWidth=Math.max(1.2,w*.5);ctx.setLineDash([3,5]);path(3);ctx.setLineDash([]);ctx.globalAlpha=1};
     if(all){curve(R,bR2,'#e8b84a',3,0,1e9,true,0)}else{curve(R,bR2,'rgba(232,184,74,.32)',2,t,1e9,false,0);curve(R,bR2,'#e8b84a',3,0,t,true,0)}
     if(U)curve(U,bU2,'#4fd1e8',2.5,0,all?1e9:t,false,sh);
     const px=X(t);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bot);ctx.stroke();
-    {const i=Math.round(t*100);let sm=0,n=0;for(let k=-3;k<=3;k++){const r=R[i+k];if(r===r&&r!==undefined){sm+=r;n++}}if(n>=3&&bR2===bR2){const val=(sm/n-bR2)/2;if(val<=6.5&&val>=-2.5){ctx.fillStyle='#ffd36b';ctx.shadowColor='#ffd36b';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(px,Y(val),5,0,7);ctx.fill();ctx.shadowBlur=0}}}
+    {const i=Math.round(t*100),P=smo(R,bR2,i-1,i+1);if(P&&P.k[i-P.a]===1||P&&P.k[i-P.a]===2){ctx.fillStyle='#ffd36b';ctx.shadowColor='#ffd36b';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(px,Y(P.y[i-P.a]),5,0,7);ctx.fill();ctx.shadowBlur=0}}
     q('#mlwin').textContent=win>=999?'Toute la sourate':'Zoom : '+win+' s'}
   const frame=()=>{const t=ca.currentTime;playT=t;showV(vAt(t));hiW(t);draw(t,!!res);q('#mcta').textContent=fmt(t);if(!q('#mcpos').matches(':active'))q('#mcpos').value=t;if(!ca.paused)raf=requestAnimationFrame(frame)};
   // --- mesure en direct (récitateur et micro)
@@ -4627,15 +4651,42 @@ views._melodieC=async function(s0){
   function startTick(){if(tick)return;const dec=Math.max(1,Math.round(AC.sampleRate/11025)),fs=AC.sampleRate/dec,W=Math.round(fs*.04),tMin=Math.floor(fs/650),tMax=Math.ceil(fs/65),fb=new Float32Array(4096),xs=new Float32Array(Math.floor(4096/dec)),dd=new Float32Array(tMax+2);let n=0;
     tick=setInterval(()=>{if(ca.paused||!R)return;const t=ca.currentTime,i=Math.round(t*100);laStep(t);
       // voix du récitateur : mesurée en avance par le lecteur muet (la frise à venir), sinon à l'instant même
-      if(la&&AL&&!la.paused){const j=Math.round(la.currentTime*100),r2=med(buf.l||(buf.l=[]),pitchOf(AL,fb,xs,dd,fs,dec,W,tMin,tMax)),st2=la.playbackRate>1.5?6:3;for(let k=0;k<st2;k++)if(j+k<R.length&&!SEEN[j+k]){R[j+k]=r2;SEEN[j+k]=1}}
+      if(la&&AL&&!la.paused){const j=Math.round(la.currentTime*100),r2=med(buf.l||(buf.l=[]),pitchOf(AL,fb,xs,dd,fs,dec,W,tMin,tMax)),st2=la.playbackRate>1.5?6:3;for(let k=0;k<st2;k++)if(j+k<R.length&&!SEEN[j+k]&&!(AZ&&!AZ.fail)){R[j+k]=r2;SEEN[j+k]=1}}
       if(!SEEN[i]){const r=med(buf.r,pitchOf(AN,fb,xs,dd,fs,dec,W,tMin,tMax));for(let k=0;k<3;k++)if(i+k<R.length&&!SEEN[i+k]){R[i+k]=r;SEEN[i+k]=1}}
       if(recOn&&AM){const u=med(buf.u,pitchOf(AM,fb,xs,dd,fs,dec,W,tMin,tMax));for(let k=0;k<3;k++)if(i+k<U.length)U[i+k]=u}if(++n%(frR?60:6)===0){const c={};if(!frR){bR=p10(R,c);if(c.n>500)frR=true}if(U&&!frU){const c2={};bU=p10(U,c2);if(c2.n>500)frU=true}}},30)}
   function ensureAC(){if(AC)return true;try{AC=new (window.AudioContext||window.webkitAudioContext)();const src=AC.createMediaElementSource(ca);AN=AC.createAnalyser();AN.fftSize=4096;src.connect(AN);AN.connect(AC.destination);
       // lecteur muet qui lit quelques secondes en avance : la courbe de ce qui va venir est déjà dessinée
       try{la=new Audio();la.crossOrigin='anonymous';la.preload='auto';la.preservesPitch=true;la.webkitPreservesPitch=true;if(ca.src)la.src=ca.src;const s2=AC.createMediaElementSource(la);AL=AC.createAnalyser();AL.fftSize=4096;const g=AC.createGain();g.gain.value=0;s2.connect(AL);AL.connect(g);g.connect(AC.destination)}catch(e){la=null;AL=null}
       return true}catch(e){st1('Mesure de la voix impossible sur ce navigateur.');return false}}
-  // garde le lecteur muet devant la lecture : en double vitesse s'il est en retard, en pause s'il est trop loin
-  function laStep(t){if(!la||!SEEN)return;if(la.src!==ca.src){la.src=ca.src;return}const lt=la.currentTime||0;
+
+  // --- la frise est mesurée sur le fichier lui-même, par morceaux de 20 s, en avance sur la lecture : elle est là dès la première seconde, au bon moment
+  let AZ=null,DCX=null;const MBR=[[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]],MSR=[[44100,48000,32000],[22050,24000,16000],[11025,12000,8000]];
+  function anaStop(){if(AZ)AZ.off=1;AZ=null}
+  function mLen(b,p){if(b[p]!==255||(b[p+1]&224)!==224)return 0;const ver=(b[p+1]>>3)&3,lay=(b[p+1]>>1)&3,bi=b[p+2]>>4,si=(b[p+2]>>2)&3;if(ver===1||lay!==1||!bi||bi===15||si===3)return 0;const v1=ver===3;return Math.floor((v1?144:72)*MBR[v1?0:1][bi]*1000/MSR[v1?0:ver===2?1:2][si])+((b[p+2]>>1)&1)}
+  function mSync(b){for(let p=0;p<b.length-8;p++){const l=mLen(b,p);if(!l||p+l+4>=b.length)continue;const l2=mLen(b,p+l);if(l2&&(p+l+l2+4>=b.length||mLen(b,p+l+l2)))return p}return -1}
+  function dec(ab){return new Promise((ok,ko)=>{try{DCX=DCX||new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,22050,22050);const pr=DCX.decodeAudioData(ab,ok,ko);if(pr&&pr.then)pr.then(ok,ko)}catch(e){ko(e)}})}
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  function anaStart(url){anaStop();if(!/^https:/.test(url||'')||!R)return;const z=AZ={off:0,fail:0,err:0,done:{},e95:0},CH=20,RR=R,SS=SEEN;
+    (async()=>{try{const h=await fetch(url,{headers:{Range:'bytes=0-9'}}),size=+((h.headers.get('content-range')||'').split('/')[1]||0),hb=new Uint8Array(await h.arrayBuffer());if(h.status!==206||!size)throw 0;
+      let a0=0;if(hb[0]===73&&hb[1]===68&&hb[2]===51)a0=10+((hb[6]&127)<<21|(hb[7]&127)<<14|(hb[8]&127)<<7|(hb[9]&127))+(hb[5]&16?10:0);
+      const bps=(size-a0)/dur,nC=Math.ceil(dur/CH);
+      while(AZ===z&&!z.off){if(!document.body.contains(cv)){anaStop();return}
+        const t=ca.currentTime||0;let k=-1;for(let c=Math.floor(t/CH);c<Math.min(nC,Math.floor((t+70)/CH)+1);c++)if(!z.done[c]){k=c;break}
+        if(k<0){await pause(400);continue}z.done[k]=1;
+        try{await anaChunk(z,url,k,CH,a0,bps,size,RR,SS)}catch(e){z.done[k]=0;if(++z.err>4)throw e;await pause(1500)}}
+    }catch(e){if(AZ===z)z.fail=1}})()}
+  async function anaChunk(z,url,k,CH,a0,bps,size,RR,SS){const s0=Math.max(a0,Math.floor(a0+(k*CH-1.5)*bps)),e0=Math.min(size-1,Math.ceil(a0+((k+1)*CH+.6)*bps));
+    const r=await fetch(url,{headers:{Range:'bytes='+s0+'-'+e0}});if(r.status!==206)throw 0;const b=new Uint8Array(await r.arrayBuffer());if(z.off)return;
+    const p=k?mSync(b):0;if(p<0)throw 0;const tS=(s0+p-a0)/bps,buf=await dec(b.slice(p).buffer);if(z.off||AZ!==z)return;
+    const {x,fs}=melDec(buf.getChannelData(0),buf.sampleRate),W=Math.round(fs*.04),tMin=Math.floor(fs/650),tMax=Math.ceil(fs/65),d=new Float32Array(tMax+2),off=(k?MDLY:0);
+    const i0=Math.max(Math.round(k*CH*100),Math.ceil((tS+(k?.5:0))*100)),i1=Math.min(RR.length-1,Math.floor(Math.min((k+1)*CH+.3,tS+(x.length-W-tMax)/fs)*100));
+    const F=new Float32Array(Math.max(0,i1-i0+1)),E=new Float32Array(F.length);
+    for(let i=i0;i<=i1;i++){const o=Math.round((i/100-tS+off)*fs)-(W>>1);if(o<0)continue;let e=0;for(let j=0;j<W;j++){const v=x[o+j];e+=v*v}E[i-i0]=Math.sqrt(e/W);F[i-i0]=E[i-i0]<1e-4?0:yin1(x,o,W,tMin,tMax,fs,d);if((i-i0)%300===299){await pause(0);if(z.off)return}}
+    const se=[...E].sort((a,b2)=>a-b2);z.e95=Math.max(z.e95,se[Math.floor(se.length*.95)]||0);const thr=Math.max(1e-3,.07*z.e95);
+    for(let i=i0;i<=i1;i++){const f=F[i-i0];RR[i]=f>60&&f<700&&E[i-i0]>=thr?12*Math.log2(f/55):NaN;SS[i]=2}
+    if(!frR){bR=p10(RR)}}
+  // garde le lecteur muet devant la lecture (seulement si le fichier ne peut pas être lu par morceaux) : en double vitesse s'il est en retard, en pause s'il est trop loin
+  function laStep(t){if(!la||!SEEN||(AZ&&!AZ.fail))return;if(la.src!==ca.src){la.src=ca.src;return}const lt=la.currentTime||0;
     if(lt<t-.3||lt>t+LEAD*3){let k=Math.round(t*100);while(k<SEEN.length&&SEEN[k]&&k<Math.round((t+LEAD)*100))k++;try{la.currentTime=k/100}catch(e){}return}
     const gap=lt-t;if(gap>LEAD+2||lt>=dur-.05){if(!la.paused)la.pause();return}const want=gap<LEAD?2:1;if(la.playbackRate!==want)la.playbackRate=want;if(la.paused)la.play().catch(()=>{})}
   function fillR(){const fv=q('#mcfv').value,fr=q('#mcfr2').value,B=st.melr||{},G=[[],[],[],[]];
@@ -4649,12 +4700,12 @@ views._melodieC=async function(s0){
     q('#mcprof').innerHTML=(P?`<div class="mcpf"><span class="tag">${P.voix==='grave'?'🔉':P.voix==='aiguë'?'🔊':'🔈'} Voix ${P.voix} · ${P.hz} Hz</span>${P.ry?`<span class="tag">${P.ry==='lent'?'⏳':P.ry==='rapide'?'⚡':'⏱️'} Rythme ${P.ry}</span>`:''}<span class="tag">〰 Mélodie ${P.mel}</span><span class="tag lv${P.lv}">${VXL[P.lv]}</span>${B?`<span class="tag">★ Ton meilleur : ${B}/100</span>`:''}</div>`:'<small class="mut">Pas encore de mesure de la voix pour ce récitateur.</small>')+near;
     q('#mcprof').querySelectorAll('.mcnear').forEach(b=>b.onclick=()=>{rec=b.dataset.r;fillR();load()})}
   // --- chargement
-  async function load(){stopC();res=null;U=null;ublob=null;q('#mlres').innerHTML='';keep();curA=-1;R=null;dur=0;ended=false;st1('Chargement…');q('#mcn').textContent='Récitation : '+recName();
+  async function load(){stopC();anaStop();res=null;U=null;ublob=null;q('#mlres').innerHTML='';keep();curA=-1;R=null;dur=0;ended=false;st1('Chargement…');q('#mcn').textContent='Récitation : '+recName();
     await vxLoad();fillR();L=await getL(s).catch(()=>null);TRr=await getTr(s).catch(()=>null);tim=await bgTim(rec,s);est=!tim;
     ca.src=bgUrl(s,1,rec);ca.load();await new Promise(r=>{const ok=()=>{ca.removeEventListener('loadedmetadata',ok);r()};ca.addEventListener('loadedmetadata',ok);ca.addEventListener('error',ok,{once:true});setTimeout(r,15000)});
     dur=ca.duration&&isFinite(ca.duration)?ca.duration:0;if(!dur){st1('Cette sourate n\'a pas pu être chargée. Vérifie ta connexion internet.');return}
     if(!tim&&L){const len=L.ay.map(a=>a.map(w=>w.a).join(' ').length),T=len.reduce((x,y)=>x+y,0);let acc=dur*.04*1000;tim=len.map(l=>{const a=acc;acc+=l/T*dur*.96*1000;return [a,acc]})}
-    R=new Float32Array(Math.ceil(dur*100)+200).fill(NaN);SEEN=new Uint8Array(R.length);bR=NaN;frR=false;if(la){la.pause();la.src=ca.src}{const e=q('#mcrn');if(e)e.textContent=recName()}q('#mcpos').max=dur;q('#mctb').textContent=fmt(dur);showV(0);draw(0);pgUI();st1(est?'Pas de minutage pour ce récitateur : le verset affiché est approximatif.':'')}
+    R=new Float32Array(Math.ceil(dur*100)+200).fill(NaN);SEEN=new Uint8Array(R.length);bR=NaN;frR=false;if(la){la.pause()}anaStart(ca.src);{const e=q('#mcrn');if(e)e.textContent=recName()}q('#mcpos').max=dur;q('#mctb').textContent=fmt(dur);showV(0);draw(0);pgUI();st1(est?'Pas de minutage pour ce récitateur : le verset affiché est approximatif.':'')}
   function pgUI(){const el=q('#mcpg');if(!el)return;const P=(st.melpv||{})[s],nA=L&&L.ay?L.ay.length:0;if(!P||!nA){el.innerHTML='';return}
     const ok=Object.keys(P.v||{}).length,pc=Math.round(ok/nA*100);let gap=0;for(let n=1;n<=nA;n++)if(!P.v[n]){gap=n;break}const last=Math.min(nA,P.last||1);
     el.innerHTML=`<div class="card mcpgc"><b>${P.done?'✓ Sourate réussie : badge obtenu':'Chemin parcouru'}</b> <span class="mut">${ok} / ${nA} verset${nA>1?'s':''} réussi${ok>1?'s':''} (${pc} %)</span>
