@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-8LANKyLTYWkV2BUN8OMmrR6MATLHQKbcrgkUhaEvfTU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-fQtI2X4wYwcdUPCCTfZs2CPL5nrp/53qP6lG1s7OZSw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Miftâh · Apprendre l'arabe du Coran, réciter et comprendre · gratuit</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -4582,7 +4582,9 @@ views._melodieC=async function(s0){
   const q=x=>v.querySelector(x),cv=q('#mlc'),ctx=cv.getContext('2d'),st1=t=>{q('#mlst').textContent=t},nA=()=>(D.surs[s-1]||[])[2]||1,fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
   const keep=()=>{M.cs=s;M.cr=rec;M.cw=win;M.tj=tj?1:0;save()};
   // note de base mesurée seulement à partir du verset 1 : l'introduction (basmala dite parfois par une autre voix) ne fausse plus la frise
-  const v0=()=>tim&&tim[0]?Math.max(0,Math.round(tim[0][0]/10)):0,p10=(A,n)=>{const g=from=>{const V=[];for(let i=from;i<A.length;i+=3)if(A[i]===A[i])V.push(A[i]);return V};let V=g(v0());if(n)n.n=V.length;if(V.length<=30)V=g(0);V.sort((a,b)=>a-b);return V.length>8?V[Math.floor(V.length*.1)]:NaN};let frR=false,frU=false;
+  const v0=()=>tim&&tim[0]?Math.max(0,Math.round(tim[0][0]/10)):0,p10=(A,n)=>{const g=from=>{const V=[];for(let i=from;i<A.length;i+=3)if(A[i]===A[i])V.push(A[i]);return V};let V=g(v0());if(n)n.n=V.length;if(V.length<=30)V=g(0);V.sort((a,b)=>a-b);if(V.length<=8)return NaN;
+    // les erreurs d'octave (mesure une octave trop grave) ne doivent pas tirer la note de base vers le bas
+    const md=V[V.length>>1],W2=V.filter(x=>x>=md-7&&x<=md+12);return W2.length>8?W2[Math.floor(W2.length*.1)]:V[Math.floor(V.length*.1)]};let frR=false,frU=false;
   function stopC(){cancelAnimationFrame(raf);clearInterval(tick);tick=0;try{ca.pause()}catch(e){}try{la&&la.pause()}catch(e){}if(recOn)finish(true);if(ux)try{ux.pause()}catch(e){}setP()}
   // --- verset en cours
   const vAt=t=>{if(!tim)return 0;const ms=t*1000;for(let i=0;i<tim.length;i++)if(ms<tim[i][1])return ms>=tim[i][0]-150?i+1:Math.max(0,i);return tim.length};
@@ -4604,13 +4606,16 @@ views._melodieC=async function(s0){
   function hiW(t){if(!wSp||!wEls.length)return;wVoiced();let k=wSp.findIndex(([a,b])=>t<b);if(k<0)k=wSp.length-1;if(k===curW)return;curW=k;wEls.forEach((e,i)=>{e.classList.toggle('cw',i===k);e.classList.toggle('pw',i<k)});const e=wEls[k],box=q('#mcv');if(e&&box.scrollHeight>box.clientHeight+4){const y=e.offsetTop-box.offsetTop-box.clientHeight/2+e.offsetHeight/2;box.scrollTo({top:Math.max(0,y),behavior:'smooth'})}}
   // --- frise
   // y : hauteur en tons au-dessus de la note de base ; k : 1 voix, 2 silence court relié, 3 longue pause (pointillés), 0 rien
+  let IBk='',IBv=NaN;function introB(IE){const k=IE+'_'+(SEEN?SEEN.slice(0,IE).reduce((t,v2)=>t+(v2?1:0),0):0);if(k===IBk)return IBv;IBk=k;const V=[];for(let i=0;i<IE;i++)if(R[i]===R[i])V.push(R[i]);V.sort((p,q2)=>p-q2);IBv=V.length>30?V[Math.floor(V.length*.1)]:NaN;return IBv}
   const SMC=new Map(),SMG=Array.from({length:37},(_,k)=>Math.exp(-((k-18)**2)/(2*49)));
   function smo(A,b,i0,i1){if(b!==b||!A)return null;const M=170,a=Math.max(0,i0-M),z2=Math.min(A.length-1,i1+M),n=z2-a+1;if(n<2)return null;
     // vue « toute la sourate » : calcul gardé une demi-seconde
     if(n>4000){const key=(A===R?'r':'u')+a+'_'+z2+'_'+b,c=SMC.get(key);if(c&&performance.now()-c.t<600)return c.v;if(SMC.size>6)SMC.clear();const v2=smo0(A,b,a,z2,n);SMC.set(key,{t:performance.now(),v:v2});return v2}
     return smo0(A,b,a,z2,n)}
   function smo0(A,b,a,z2,n){const x=new Float32Array(n);
-    for(let i=0;i<n;i++){const r=A[a+i];x[i]=r===r?(r-b)/2:NaN}
+    // l'introduction (isti'âdha, basmala) est souvent dite bien plus grave que la sourate : elle a sa propre note de base
+    const IE=A===R&&tim&&tim[0]?Math.round(tim[0][0]/10):0,bI=IE?introB(IE):NaN,bX=bI===bI&&Math.abs(bI-b)>3?bI:b;
+    for(let i=0;i<n;i++){const r=A[a+i];x[i]=r===r?(r-(a+i<IE?bX:b))/2:NaN}
     // repère local : médiane sur environ 2 s autour, pour ramener les sauts d'octave
     const B=32,nb=Math.ceil(n/B),bm=new Float32Array(nb).fill(NaN);for(let k=0;k<nb;k++){const w=[];for(let i=Math.max(0,(k-3)*B);i<Math.min(n,(k+4)*B);i++)if(x[i]===x[i])w.push(x[i]);if(w.length>=12){w.sort((p,q2)=>p-q2);bm[k]=w[w.length>>1]}}
     for(let k=0;k<nb;k++)if(bm[k]!==bm[k]){let l=k-1,r=k+1;while(l>=0&&bm[l]!==bm[l])l--;while(r<nb&&bm[r]!==bm[r])r++;bm[k]=l>=0&&r<nb?(bm[l]+bm[r])/2:l>=0?bm[l]:r<nb?bm[r]:NaN}
