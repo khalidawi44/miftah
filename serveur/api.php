@@ -95,6 +95,11 @@ try {
     try { $pdo->exec("ALTER TABLE mf_sessions ADD COLUMN exp DATETIME NULL"); } catch (Throwable $e) {}
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '11')");
   }
+  if ($ver < 12) {
+    // Mélodie, sourate entière : la meilleure récitation de chaque sourate, privée, liée au compte
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_recs (user_id INT UNSIGNED NOT NULL, surah SMALLINT UNSIGNED NOT NULL, sc TINYINT UNSIGNED NOT NULL, meta MEDIUMTEXT NOT NULL, file VARCHAR(80) NOT NULL, mime VARCHAR(40) NOT NULL, size INT UNSIGNED NOT NULL, updated BIGINT UNSIGNED NOT NULL, PRIMARY KEY (user_id, surah), FOREIGN KEY (user_id) REFERENCES mf_users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '12')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = PHP_SAPI === 'cli' ? (($argv[1] ?? '') === 'cron' ? 'pray_cron' : '') : ($_GET['a'] ?? '');
@@ -426,6 +431,7 @@ case 'delete': {
   $pdo->prepare('UPDATE mf_messages SET user_id = NULL WHERE user_id = ?')->execute([$u['id']]);
   $pdo->prepare('DELETE FROM mf_days WHERE user_id = ?')->execute([$u['id']]);
   delEntries($pdo, 'user_id = ?', [$u['id']]); $pdo->prepare('DELETE FROM mf_jury WHERE user_id = ?')->execute([$u['id']]);
+  $rq = $pdo->prepare('SELECT file FROM mf_recs WHERE user_id = ?'); $rq->execute([$u['id']]); foreach ($rq->fetchAll() as $x) @unlink(audDir() . '/' . basename($x['file'])); $pdo->prepare('DELETE FROM mf_recs WHERE user_id = ?')->execute([$u['id']]);
   $pdo->prepare('DELETE FROM mf_users WHERE id = ?')->execute([$u['id']]);
   out(['ok' => true]);
 }
@@ -603,6 +609,43 @@ case 'contest_withdraw': {
   $c = $pdo->prepare('SELECT * FROM mf_contests WHERE id = ?'); $c->execute([$cid]); $c = $c->fetch(); if (!$c || !conOpen($c)) fail('Le concours n\'est plus ouvert');
   $e = $pdo->prepare('SELECT id, file FROM mf_entries WHERE contest_id = ? AND user_id = ?'); $e->execute([$cid, $u['id']]); $e = $e->fetch();
   if ($e) { @unlink(audDir() . '/' . basename($e['file'])); $pdo->prepare('DELETE FROM mf_scores WHERE entry_id = ?')->execute([$e['id']]); $pdo->prepare('DELETE FROM mf_entries WHERE id = ?')->execute([$e['id']]); }
+  out(['ok' => true]);
+}
+// Mélodie, sourate entière : ma meilleure récitation de chaque sourate (visible par moi seul, sur tous mes appareils)
+case 'rec_put': {
+  limit($pdo, 'recput', 120, 3600); $u = auth($pdo);
+  $su = (int)($_POST['surah'] ?? 0); if ($su < 1 || $su > 114) fail('Sourate inconnue');
+  $sc = (int)($_POST['sc'] ?? -1); if ($sc < 0 || $sc > 100) fail('Note invalide');
+  $meta = (string)($_POST['meta'] ?? '{}'); if (strlen($meta) > 2000000 || !is_array(json_decode($meta, true))) fail('Données invalides');
+  $old = $pdo->prepare('SELECT sc, file FROM mf_recs WHERE user_id = ? AND surah = ?'); $old->execute([$u['id'], $su]); $old = $old->fetch();
+  if ($old && (int)$old['sc'] >= $sc) out(['ok' => true, 'kept' => true, 'sc' => (int)$old['sc']]);
+  $f = $_FILES['audio'] ?? null; if (!$f || ($f['error'] ?? 1) !== UPLOAD_ERR_OK) fail('Enregistrement non reçu, réessaie');
+  if ($f['size'] < 1000 || $f['size'] > 80 * 1024 * 1024) fail('Enregistrement trop court ou trop lourd');
+  $mime = (string)(new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+  $okm = ['audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'video/mp4' => 'm4a', 'audio/webm' => 'webm', 'video/webm' => 'webm', 'audio/ogg' => 'ogg', 'audio/mpeg' => 'mp3', 'audio/aac' => 'aac', 'application/octet-stream' => 'bin'];
+  if (!isset($okm[$mime])) fail('Format audio non reconnu');
+  $name = 'r' . $u['id'] . '_' . $su . '_' . bin2hex(random_bytes(6)) . '.' . $okm[$mime];
+  if (!move_uploaded_file($f['tmp_name'], audDir() . '/' . $name)) fail('Enregistrement impossible sur le serveur', 500);
+  $cm = (string)($_POST['mime'] ?? ''); if (!preg_match('#^audio/[a-z0-9.+-]{1,30}(;.{0,40})?$#i', $cm)) $cm = $mime;
+  $pdo->prepare('REPLACE INTO mf_recs (user_id, surah, sc, meta, file, mime, size, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([$u['id'], $su, $sc, $meta, $name, substr($cm, 0, 40), (int)$f['size'], (int)(microtime(true) * 1000)]);
+  if ($old && $old['file'] !== '') @unlink(audDir() . '/' . basename($old['file']));
+  out(['ok' => true, 'kept' => false, 'sc' => $sc]);
+}
+case 'rec_list': {
+  $u = auth($pdo); $q = $pdo->prepare('SELECT surah, sc, meta, updated FROM mf_recs WHERE user_id = ? ORDER BY surah'); $q->execute([$u['id']]);
+  out(['ok' => true, 'recs' => array_map(function ($x) { $m = json_decode($x['meta'], true) ?: []; unset($m['u']); return ['surah' => (int)$x['surah'], 'sc' => (int)$x['sc'], 'updated' => (int)$x['updated'], 'meta' => $m]; }, $q->fetchAll())]);
+}
+case 'rec_get': {
+  $u = auth($pdo); $su = (int)($_GET['surah'] ?? 0);
+  $q = $pdo->prepare('SELECT * FROM mf_recs WHERE user_id = ? AND surah = ?'); $q->execute([$u['id'], $su]); $x = $q->fetch(); if (!$x) fail('Introuvable', 404);
+  if (($_GET['part'] ?? '') === 'audio') { @set_time_limit(0); $fp = audDir() . '/' . basename($x['file']); if (!is_file($fp)) fail('Fichier introuvable', 404);
+    header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($fp)); header('Cache-Control: private, no-store'); readfile($fp); exit; }
+  out(['ok' => true, 'surah' => $su, 'sc' => (int)$x['sc'], 'updated' => (int)$x['updated'], 'meta' => json_decode($x['meta'], true) ?: []]);
+}
+case 'rec_del': {
+  $u = auth($pdo); $su = (int)($in['surah'] ?? 0);
+  $q = $pdo->prepare('SELECT file FROM mf_recs WHERE user_id = ? AND surah = ?'); $q->execute([$u['id'], $su]); $x = $q->fetch();
+  if ($x) { @unlink(audDir() . '/' . basename($x['file'])); $pdo->prepare('DELETE FROM mf_recs WHERE user_id = ? AND surah = ?')->execute([$u['id'], $su]); }
   out(['ok' => true]);
 }
 case 'contest_audio': {
