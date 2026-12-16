@@ -2,7 +2,7 @@
 // - V : la coquille de l'appli (index.html…), renouvelée à chaque version.
 // - D : les données (Coran, traduction, images, polices…), gardées d'une version à l'autre.
 // - A : l'audio téléchargé pour l'écoute hors ligne.  - U : les dessins envoyés dans « Composer ».
-const V='miftah-v161',D='miftah-data',A='miftah-audio',U='miftah-user';
+const V='miftah-v162',D='miftah-data',A='miftah-audio',U='miftah-user';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-180.png','logo.svg','symbole.svg','main.json','cov.json','lib/jspdf.umd.min.js','offline.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.open(D).then(c=>Promise.all(['icon-192.png','icon-180.png','icon-512.png','icon-maskable-512.png','favicon.ico','og.png','qr.png'].map(u=>c.delete(new URL(u,self.registration.scope).href,{ignoreSearch:true})))).catch(()=>{}).then(()=>caches.keys()).then(k=>Promise.all(k.filter(x=>/^miftah-v\d+$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -19,13 +19,22 @@ async function data(req){
   try{return await get()}catch(e){return new Response('',{status:504,statusText:'Hors ligne'})}}
 // Audio rangé : on le sert avec la prise en charge des plages (Safari en a besoin pour lire)
 async function audio(req){const c=await caches.open(A);const hit=await c.match(req.url);if(!hit)return fetch(req);
-  if(hit.type==='opaque')return req.mode==='cors'?fetch(req).catch(()=>hit):hit;const b=await hit.blob(),rg=req.headers.get('range'),ty=hit.headers.get('content-type')||'audio/mpeg';
+  if(hit.type==='opaque')return req.mode==='cors'?fetch(req).catch(()=>hit):hit;return ranged(hit,req.headers.get('range'))}
+// Sert un fichier rangé en respectant la plage demandée (Safari refuse de lire un son sans cela)
+async function ranged(hit,rg){const b=await hit.blob(),ty=hit.headers.get('content-type')||'audio/mpeg';
   if(!rg)return new Response(b,{status:200,headers:{'Content-Type':ty,'Content-Length':b.size,'Accept-Ranges':'bytes'}});
   const m=/bytes=(\d*)-(\d*)/.exec(rg);let s=m&&m[1]?+m[1]:0,en=m&&m[2]?+m[2]:b.size-1;if(m&&!m[1]&&m[2]){s=Math.max(0,b.size-+m[2]);en=b.size-1}en=Math.min(en,b.size-1);
   if(s>=b.size)return new Response('',{status:416,headers:{'Content-Range':`bytes */${b.size}`}});
   return new Response(b.slice(s,en+1),{status:206,headers:{'Content-Type':ty,'Content-Length':en-s+1,'Content-Range':`bytes ${s}-${en}/${b.size}`,'Accept-Ranges':'bytes'}})}
+// Sons et vidéos du site (adhan…) : jamais une réponse entière à une demande de plage, sinon l'iPhone ne joue rien
+async function media(req){const rg=req.headers.get('range');let hit=null;try{hit=await caches.match(req.url,{ignoreVary:true})}catch(e){}
+  if(hit&&hit.status===200)return ranged(hit,rg);
+  if(!rg){try{const r=await fetch(req);if(r.ok&&r.status===200){const c=await caches.open(D);c.put(req.url,r.clone()).catch(()=>{})}return r}catch(e){return new Response('',{status:504,statusText:'Hors ligne'})}}
+  fetch(req.url).then(r=>{if(r.ok&&r.status===200)return caches.open(D).then(c=>c.put(req.url,r))}).catch(()=>{});
+  try{return await fetch(req)}catch(e){return new Response('',{status:504,statusText:'Hors ligne'})}}
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
   if(u.origin===location.origin){
+    if(/\.(mp3|m4a|aac|wav|ogg|opus|mp4|webm)$/i.test(u.pathname)){e.respondWith(media(req));return}
     if(/\/u\/[\w-]+\.svg$/.test(u.pathname)){e.respondWith(caches.open(U).then(c=>c.match(req.url)).then(r=>r||new Response('',{status:404})));return}
     // Le serveur des comptes et le tableau de bord ne passent jamais par le cache
     if(/\/(serveur|admin|android)\//.test(u.pathname))return;
