@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-XGqWQ30KHk9tKvtqd+HUg2vDYDdiJL+YDofnbNw0s9U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6uZuJO/TdZTCeIavJClQuBdvCB9VRKObhdxG2my4dH0=' 'sha256-q5QqeA+6+z/A0sLyN+g/o3biDjjZuJ9je7kgWZSl/zc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com; media-src 'self' blob: https://everyayah.com https://cdn.mp3quran.net; connect-src 'self' https://miftahcoran.fr https://www.mp3quran.net https://api.mymemory.translated.net https://everyayah.com https://cdn.mp3quran.net https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Miftâh · Apprendre l'arabe du Coran, réciter et comprendre · gratuit</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Miftâh"><meta name="application-name" content="Miftâh"><meta name="theme-color" content="#1d2a5c">
@@ -857,23 +857,44 @@ async function playMQ(s,from,to,rep,onv,onerr,id){bgPause();
 const TC={},TRC={};let TRI=null;
 const SAY=new Audio();let sayEnd=0;SAY.addEventListener('timeupdate',()=>{if(sayEnd&&SAY.currentTime>=sayEnd){SAY.pause();sayEnd=0}});
 const nw=t=>t.normalize('NFC').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'').replace(/[ـ۟-ۨ]/g,'');
-async function sayWords(S,A,txt,slow){try{stopVerses()}catch(e){}SAY.pause();
-  let L;try{L=await getL(S)}catch(e){return false}const ay=L.ay[A-1];if(!ay)return false;
+// Écouter un mot : le son est préparé et débloqué tout de suite, dans le toucher lui-même (sinon l'iPhone refuse de jouer après le chargement)
+let SAYN=0;const sayRec=()=>TIMED.has(st.rec)?st.rec:'Husary_Muallim_128kbps';
+function sayPrep(S,A){try{stopVerses()}catch(e){}try{bgPause()}catch(e){}const u=`https://everyayah.com/data/${sayRec()}/${pad3(S)}${pad3(A)}.mp3`;sayEnd=0;SAY.pause();SAY.muted=true;if(SAY.src!==u)SAY.src=u;try{const p=SAY.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}return ++SAYN}
+async function sayWords(S,A,txt,slow){const my=sayPrep(S,A);
+  let L;try{L=await getL(S)}catch(e){SAY.pause();return false}const ay=L.ay[A-1];if(!ay){SAY.pause();return false}
   const W=txt.trim().split(/\s+/).map(nw),aw=ay.map(w=>nw(w.a));let k=-1;
   for(let i=0;i+W.length<=aw.length&&k<0;i++)if(W.every((x,j)=>aw[i+j]===x))k=i;
   if(k<0)for(let i=0;i<aw.length&&k<0;i++)if(aw[i].includes(W[0])||W[0].includes(aw[i]))k=i;
-  return sayAt(S,A,k,W.length,slow)}
-async function sayAt(S,A,k,n,slow){try{stopVerses()}catch(e){}SAY.pause();const W={length:n};
-  const rec=TIMED.has(st.rec)?st.rec:'Husary_Muallim_128kbps';const T=await getT(rec,S);const g=T&&T[A-1];
-  SAY.src=`https://everyayah.com/data/${rec}/${pad3(S)}${pad3(A)}.mp3`;SAY.playbackRate=slow?.7:1;
-  if(k>=0&&g&&g.length>=2*(k+W.length)){const a0=g[2*k]/1000,a1=g[2*(k+W.length-1)+1]/1000;sayEnd=a1+.08;
-    const okm=await new Promise(r=>{const t=setTimeout(()=>r(0),navigator.onLine===false?2500:12000);SAY.onloadedmetadata=()=>{clearTimeout(t);r(1)};SAY.onerror=()=>{clearTimeout(t);r(0)};SAY.load()});if(!okm)return sayTTS(S,A,k,n);SAY.currentTime=Math.max(0,a0-.03)}else sayEnd=0;
-  try{await SAY.play()}catch(e){return sayTTS(S,A,k,n)}return true}
+  return sayGo(my,S,A,k,W.length,slow)}
+async function sayAt(S,A,k,n,slow){return sayGo(sayPrep(S,A),S,A,k,n,slow)}
+async function sayGo(my,S,A,k,n,slow){const W={length:n},T=await getT(sayRec(),S),g=T&&T[A-1];if(my!==SAYN)return true;SAY.playbackRate=slow?.7:1;
+  if(SAY.readyState<1){const okm=await new Promise(r=>{const t=setTimeout(()=>r(0),navigator.onLine===false?2500:12000);const f=()=>{clearTimeout(t);r(1)};SAY.addEventListener('loadedmetadata',f,{once:true});SAY.addEventListener('error',()=>{clearTimeout(t);r(0)},{once:true})});if(my!==SAYN)return true;if(!okm){SAY.pause();SAY.muted=false;return sayTTS(S,A,k,n)}}
+  if(k>=0&&g&&g.length>=2*(k+W.length)){const a0=g[2*k]/1000,a1=g[2*(k+W.length-1)+1]/1000;try{SAY.currentTime=Math.max(0,a0-.03)}catch(e){}sayEnd=a1+.08}else{try{SAY.currentTime=0}catch(e){}sayEnd=0}
+  SAY.muted=false;try{await Promise.race([SAY.play(),new Promise((ok,ko)=>setTimeout(()=>SAY.paused?ko(0):ok(),4000))])}catch(e){SAY.pause();return sayTTS(S,A,k,n)}return true}
 // Sans la voix du récitateur (pas de connexion et pas encore copiée) : la voix arabe du téléphone lit le mot
 let ttsSaid=false;async function sayTTS(S,A,k,n){try{const L=await getL(S),ay=L.ay[A-1]||[],t=(k>=0?ay.slice(k,k+(n||1)):ay).map(w=>w.a).join(' ');if(!t||!('speechSynthesis' in window))return false;speakAr(t);if(!ttsSaid){ttsSaid=true;toast('Sans connexion : c\'est la voix du téléphone qui lit')}return true}catch(e){return false}}
 const sayBtns=(S,A,txt)=>`<span class="row" style="gap:6px;margin:4px 0"><button class="say" data-say="${S}|${A}|${esc(txt)}" aria-label="Écouter">▶ Écouter</button><button class="say" data-say="${S}|${A}|${esc(txt)}" data-slow="1">Lentement</button></span>`;
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-sayk]');if(!b)return;e.preventDefault();const [S,A,k]=b.dataset.sayk.split('|').map(Number);b.disabled=true;const ok=await sayAt(S,A,k,1,b.dataset.slow);b.disabled=false;if(!ok)b.textContent='Pas de connexion'});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-say]');if(!b)return;e.preventDefault();const [S,A,t]=b.dataset.say.split('|');b.disabled=true;const ok=await sayWords(+S,+A,t,b.dataset.slow);b.disabled=false;if(!ok)b.textContent='Pas de connexion'});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-sayk]');if(!b)return;e.preventDefault();const [S,A,k]=b.dataset.sayk.split('|').map(Number);b.disabled=true;const re=setTimeout(()=>b.disabled=false,5000);let ok=false;try{ok=await sayAt(S,A,k,1,b.dataset.slow)}catch(x){}clearTimeout(re);b.disabled=false;if(!ok)toast('Pas de son : vérifie ta connexion')});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-say]');if(!b)return;e.preventDefault();const [S,A,t]=b.dataset.say.split('|');b.disabled=true;const re=setTimeout(()=>b.disabled=false,5000);let ok=false;try{ok=await sayWords(+S,+A,t,b.dataset.slow)}catch(x){}clearTimeout(re);b.disabled=false;if(!ok)toast('Pas de son : vérifie ta connexion')});
+// Loupe : on ne peut pas zoomer la page, alors toucher un mot arabe écrit petit dans un texte en français l'affiche en grand
+const ARCH=/[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+function arAt(x,y){let n=null,o=0;try{if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){n=p.offsetNode;o=p.offset}}}catch(e){}
+  if(!n||n.nodeType!==3)return null;const t=n.data;if(!ARCH.test(t[o]||'')&&!ARCH.test(t[o-1]||''))return null;let a=o,b=o;while(a>0&&ARCH.test(t[a-1]))a--;while(b<t.length&&ARCH.test(t[b]))b++;
+  // une expression arabe courte (deux ou trois mots) est montrée en entier
+  let A=a,B=b;const gap=c=>c===' '||c===' ';while(A>1&&gap(t[A-1])&&ARCH.test(t[A-2])){A--;while(A>0&&ARCH.test(t[A-1]))A--}while(B<t.length-1&&gap(t[B])&&ARCH.test(t[B+1])){B++;while(B<t.length&&ARCH.test(t[B]))B++}
+  const all=t.slice(A,B).trim(),w=t.slice(a,b).trim();return {w:all.length<=45?all:w,el:n.parentElement}}
+function loupe(w){const old=document.getElementById('loupe');if(old)old.remove();let fz=Math.min(96,Math.max(56,Math.round(560/Math.max(4,w.length))));
+  const d=document.createElement('div');d.id='loupe';d.setAttribute('role','dialog');d.setAttribute('aria-label','Loupe');d.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b1024dd;display:flex;align-items:center;justify-content:center;padding:18px';
+  d.innerHTML=`<div style="background:#141a3a;border:2px solid #d4a83a;border-radius:20px;padding:18px 16px 14px;max-width:min(560px,94vw);width:100%;text-align:center;box-shadow:0 10px 40px #0008"><div class="mut" style="font-size:13px;margin-bottom:6px">🔍 Loupe</div><div id="lpw" class="ar" style="color:#fff;line-height:1.7;word-break:break-word;font-size:${fz}px">${esc(w)}</div><div class="row" style="justify-content:center;gap:8px;margin-top:12px"><button id="lpm" aria-label="Plus petit">− Plus petit</button><button id="lpp" aria-label="Plus grand">+ Plus grand</button><button id="lpx" class="bclose">✕ Fermer</button></div></div>`;
+  document.body.appendChild(d);const W=d.querySelector('#lpw'),set=()=>W.style.fontSize=fz+'px';
+  d.querySelector('#lpm').onclick=e=>{e.stopPropagation();fz=Math.max(30,fz-14);set()};d.querySelector('#lpp').onclick=e=>{e.stopPropagation();fz=Math.min(180,fz+14);set()};
+  const close=()=>{d.remove();removeEventListener('hashchange',close)};d.querySelector('#lpx').onclick=close;d.onclick=e=>{if(e.target===d)close()};addEventListener('hashchange',close)}
+document.addEventListener('click',e=>{try{if(e.defaultPrevented||e.button>0)return;const tg=e.target;if(!tg||!tg.closest||tg.closest('a,button,input,textarea,select,label,summary,canvas,svg,[role=button],[contenteditable],#loupe,#hmb,.sheet'))return;
+  const r=arAt(e.clientX,e.clientY);if(!r||!r.w||!r.el)return;const fs=parseFloat(getComputedStyle(r.el).fontSize)||16;if(fs>=30)return;
+  // seulement l'arabe pris dans un texte en français (pas les mots qu'on touche pour autre chose)
+  const bl=r.el.closest('p,li,td,dd,dt,h1,h2,h3,h4,blockquote,.trl,.mut,small,div');if(!bl||!/[A-Za-zÀ-ÿ]{3}/.test(bl.textContent))return;
+  if(r.el.closest('[data-w],[data-i],[data-k],[data-wi],.mcw,.w,.chip,.vchip'))return;loupe(r.w)}catch(x){}});
+
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 // Koufi carré généré sur une grille : traits d'une case, espaces d'une case
 const SQG={
@@ -2744,7 +2765,7 @@ function ficheHTML(f,inSheet){const L=GLO.f,i=L.findIndex(x=>x.id===f.id),pv=L[i
   <div class="fsec fs1"><b>C'est quoi ?</b><p>${bd(f.s)}</p></div>
   <div class="fsec fs2"><b>🇫🇷 Rappel en français</b><p>${bd(f.f)}</p></div>
   <div class="fsec fs3"><b>🔎 Comment le reconnaître</b><p>${bd(f.r)}</p></div>
-  ${f.ex.length?`<div class="fsec fs4"><b>📖 Dans le Coran</b>${f.ex.map(e=>`<div class="fex"><span class="far2" dir="rtl">${esc(e[0])}</span><span class="fexf">${esc(e[1])}</span><a href="#mushaf-${e[2]}-${e[3]}" class="fexl">${e[2]}:${e[3]} · ouvrir dans le livre</a></div>`).join('')}</div>`:''}
+  ${f.ex.length?`<div class="fsec fs4"><b>📖 Dans le Coran</b>${f.ex.map(e=>`<div class="fex"><span class="far2" dir="rtl">${esc(e[0])}</span><span class="fexf">${esc(e[1])}</span>${e[2]&&e[3]?sayBtns(e[2],e[3],e[0]):''}<a href="#mushaf-${e[2]}-${e[3]}" class="fexl">${e[2]}:${e[3]} · ouvrir dans le livre</a></div>`).join('')}</div>`:''}
   <div class="fsec"><b>❓ Les questions qu'on se pose</b>${f.q.map(q=>`<details class="fq"><summary><span class="flv ${FLV[q[0]]||''}">${esc(q[0])}</span> ${bd(q[1])}</summary><p>${bd(q[2])}</p></details>`).join('')}</div>
   ${f.lk?`<a class="btn p" style="text-decoration:none;display:block;text-align:center;margin:10px 0" href="#${f.lk}">Aller plus loin : la leçon complète ›</a>`:''}
   <div class="row" style="justify-content:space-between;gap:6px;margin-top:8px">${pv?`<button data-fiche="${pv.id}">‹ ${esc(pv.t)}</button>`:'<span></span>'}${nx?`<button data-fiche="${nx.id}">${esc(nx.t)} ›</button>`:''}</div>
@@ -2761,9 +2782,11 @@ function sheet(ids,word){
   const G=word?gram(word):[];const head=word?`<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)"><div class="ar" style="font-size:40px;line-height:1.7">${esc(word.a)}</div><div class="trl" style="font-size:17px">${esc(TR.word(word.a,{p:trO().m==='p'}))} <span class="mut">· ${esc(TR.word(word.a,{p:trO().m==='p',syl:1}))}</span></div><div class="fr" style="margin-top:4px">${esc(word.fr)}</div>${word.r?`<div class="mut">Racine <span class="ar" style="font-size:20px">${esc([...word.r].join(' '))}</span></div>`:''}${G.length?`<p style="margin:10px 0 4px"><b>Analyse grammaticale</b></p>${G.map(g=>`<div class="ga"><span class="ar" style="font-size:24px">${esc(g[0])}</span><span>${esc(g[1])}${g[2]?` <a href="#${g[2]}" class="mut" style="font-size:13px" data-close>leçon</a>`:''}${ficheChips(ficheIds(g[1]))}</span></div>`).join('')}`:''}</div><p class="mut" style="margin:0 0 8px">Les mots de base qui le composent :</p>`:'';
   sh.innerHTML=head+ids.map(i=>{const w=V[i];return `<div style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><span class="ar" style="font-size:34px">${esc(w.a)}</span><span class="mut">rang ${i+1} sur ${N}</span></div>
   <div class="fr">${esc(w.fr)}</div><div class="mut">${esc(w.p)}${w.r?` · racine <span class="ar" style="font-size:18px">${esc([...w.r].join(' '))}</span>`:''}</div>
-  <p>Présent dans <b>${w.n.toLocaleString('fr-FR')}</b> mots du Coran (${occ(i)}).</p>
+  <p>Présent dans <b>${w.n.toLocaleString('fr-FR')}</b> mots du Coran (${occ(i)}).</p><div class="wocc" data-occ="${i}"></div>
   <button class="${st.c[i]?'':'p'}" data-add="${i}">${st.c[i]?'Déjà dans mes révisions':'Ajouter à mes révisions'}</button></div>`}).join('')||'<p>Mot sans fiche (lettre isolée).</p>';
   sh.innerHTML+='<button data-close>Fermer</button>';sh.classList.add('open');sh.scrollTop=0;
+  // écouter le mot dans la récitation (premier verset où il apparaît)
+  getOCC().then(async O=>{if(!O)return;for(const el of sh.querySelectorAll('.wocc')){const L=O[+el.dataset.occ];if(!L||!L.length)continue;const [S,A,k]=L[0];el.innerHTML=`<div class="row" style="gap:6px;margin:0 0 10px;align-items:center;flex-wrap:wrap"><button class="say p" data-sayk="${S}|${A}|${k}">▶ Écouter</button><button class="say" data-sayk="${S}|${A}|${k}" data-slow="1">Lentement</button><span class="mut" style="font-size:13px">${esc(SN(S))} ${S}:${A}</span></div>`}}).catch(()=>{});
 }
 sh.addEventListener('click',e=>{const a=e.target.dataset.add;if(a!==undefined){addCard(+a);save();e.target.textContent='Déjà dans mes révisions';e.target.className=''}if(e.target.dataset.close!==undefined)sh.classList.remove('open')});
 function ring(p){const r=80,c=2*Math.PI*r;const pts=[...Array(16)].map((_,k)=>{const a=k*Math.PI/8;return `${100+96*Math.cos(a)},${100+96*Math.sin(a)}`}).join(' ');
