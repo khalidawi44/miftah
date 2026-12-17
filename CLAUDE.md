@@ -14,7 +14,13 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 
 ## 2 bis. Priorité : parcours intuitif et apprentissage diplômant
 - Règle de Fabrice (11/12/2026) pour tout ce qu'on fait : privilégier un parcours simple et intuitif, guidé vers l'apprentissage qui mène aux diplômes.
-- Les réglages (fond, police…) restent faciles à trouver et à changer, et les gens doivent savoir qu'ils existent (bouton 🎨 en haut), sans détourner du parcours.
+- Les réglages (fond, police…) restent faciles à trouver : sur PC et tablette bouton 🎨 en haut ; sur téléphone « 🎨 Fond et police » en tête du menu (le bouton 🎨 de l'en-tête noyait le menu, Fabrice 17/12/2026).
+
+## 2 ter. Pages épurées (Fabrice, 17/12/2026, valable pour toutes les pages)
+- Ce que la page sert à faire est tout en haut et bien visible (ex. mélodie : choix de la sourate et du récitateur, puis la frise, puis le gros bouton « Réciter avec lui · diplôme »).
+- Pas de paragraphes d'explication avant l'outil : ils vont dans un « Comment ça marche » replié en bas.
+- Pas d'amas de gadgets : options secondaires repliées, accueil réduit à l'essentiel (le reste s'ajoute avec « Mon accueil »), pas de fenêtre qui surgit par-dessus.
+- Le bouton Menu est bien visible (doré, avec le mot « Menu » sur téléphone).
 
 ## 3. Vérifier avant de livrer
 - Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
