@@ -12,6 +12,13 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Une nouvelle page de création reprend `libPage`, `compo` ou la barre `viewKit` (ajoutée automatiquement à tout bloc `.pin`). Jamais une disposition différente.
 - Ranger en catégories claires : « À personnaliser » (modifiable) et « Prêt à imprimer » (PDF tout faits), dans chaque univers.
 
+## 1 bis. Pages de création simples (Fabrice, 17/12/2026)
+- Le choix du modèle se fait toujours dans une fenêtre plein écran (`.catw` : grille, filtres, « ✕ Fermer », Échap, Retour du téléphone) ouverte par un gros bouton « 📖 Choisir » en haut de page ; un toucher prend le modèle et ferme. Jamais de grille de modèles cachée sous la fenêtre du dessin.
+- Sur téléphone, les onglets d'outils font au moins 52 px, texte 15 px, 3 par ligne, avec « ‹ Retour » écrit en toutes lettres. Noms courts : Colorier, Couleurs, Zoom, Cadre, Imprimer.
+- Pas de boutons qui envoient vers une autre page au milieu des outils (calame, Composer) sauf là où ils ont un sens.
+- PDF sur iPhone : feuille de partage (Imprimer) via `saveFile`.
+- Modèles retirés car ils montrent des êtres vivants (oiseaux, visages, chiens, insecte, masques) : frises 001, 014, 019, 032, 033, 035, 141, 144. Tout nouveau modèle est regardé en grand avant d'être ajouté.
+
 ## 2 bis. Priorité : parcours intuitif et apprentissage diplômant
 - Règle de Fabrice (11/12/2026) pour tout ce qu'on fait : privilégier un parcours simple et intuitif, guidé vers l'apprentissage qui mène aux diplômes.
 - Les réglages (fond, police…) restent faciles à trouver : sur PC et tablette bouton 🎨 en haut ; sur téléphone « 🎨 Fond et police » en tête du menu (le bouton 🎨 de l'en-tête noyait le menu, Fabrice 17/12/2026).
