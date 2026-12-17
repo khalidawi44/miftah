@@ -20,6 +20,7 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Ce que la page sert à faire est tout en haut et bien visible (ex. mélodie : choix de la sourate et du récitateur, puis la frise, puis le gros bouton « Réciter avec lui · diplôme »).
 - Pas de paragraphes d'explication avant l'outil : ils vont dans un « Comment ça marche » replié en bas.
 - Pas d'amas de gadgets : options secondaires repliées, accueil réduit à l'essentiel (le reste s'ajoute avec « Mon accueil »), pas de fenêtre qui surgit par-dessus.
+- Tout ce qui se déplie (`details`) se voit comme un menu : flèche dorée dans un rond à droite (même dessin que les listes de choix), qui se retourne quand c'est ouvert ; les options repliées (ex. « Trier les récitateurs ») ont en plus un cadre comme une liste de choix. Même taille de texte, pas plus gros (Fabrice, 17/12/2026).
 - Le bouton Menu est bien visible (doré, avec le mot « Menu » sur téléphone).
 
 ## 2 quater. Diplômes, suite et partage (Fabrice, 17/12/2026)
