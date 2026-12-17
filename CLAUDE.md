@@ -38,6 +38,9 @@ Avant toute livraison qui touche l'interface, Claude fait relire par une équipe
 4. **Diplômes et partage** : tout ce qui donne un diplôme se voit (🎓), chaque activité finie propose la suite, chaque réussite propose le diplôme et le partage, sans jamais déranger l'apprentissage.
 5. **Trois formats** : la même page en téléphone, tablette et PC ; rien de cassé, chaque format garde sa présentation.
 
+## 2 sexies. Récitation sans écouteurs (Fabrice, 17/12/2026)
+- Sans écouteurs, le micro du téléphone entend surtout le haut-parleur : réciter en même temps que le récitateur est impossible. Le mode « Sans écouteurs » (par défaut) fonctionne donc à tour de rôle : le récitateur dit un verset, se tait, la personne le récite seule (`ttStart`, `ttMe`, `ttEnd`), sa voix est calée sur le verset du récitateur. L'enregistrement « Ma voix » ne contient que sa voix. Ne jamais revenir à la récitation simultanée sur haut-parleur.
+
 ## 3. Vérifier avant de livrer
 - Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
 - Chercher soi-même les bugs logiques avant Fabrice (ex. « Origine » qui ne remet pas tout, un élément qui disparaît, un toucher qui colorie plusieurs parties).
