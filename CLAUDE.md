@@ -30,6 +30,14 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Questions d'histoire tirées des fiches elles-mêmes (`hQs`) : quiz de 3 questions par fiche, puis examen par partie. Rien d'inventé.
 - Médailles (avatars mérités) : médaille en étoile à 8 branches, métal bronze, argent puis or, symbole dessiné (pas de texte arabe en guise d'icône), noms qui ont du sens comme titre.
 
+## 2 quinquies. Équipe de relecture (Fabrice, 17/12/2026, en dur)
+Avant toute livraison qui touche l'interface, Claude fait relire par une équipe d'agents qui pensent comme Fabrice. Chaque agent a une seule tâche, regarde les pages en vrai (Playwright, téléphone 390 × 844 d'abord) et rend une liste de problèmes : page, élément, pourquoi c'est un problème, correction proposée, gravité. Les agents ne modifient rien : Claude tranche et corrige.
+1. **Logique du parcours** : ce que la page sert à faire est tout en haut ; chaque choix est collé à l'action qu'il change (ex. « avec le texte / par cœur » juste au-dessus de « Réciter avec lui · diplôme ») ; l'ordre suit ce que la personne fait, étape par étape.
+2. **Débutant** : quelqu'un qui ne connaît ni l'appli ni les mots religieux ou techniques ; chaque symbole a un mot, chaque terme est compris, on sait toujours quoi faire ensuite.
+3. **Épure et beauté** : pas d'amas de gadgets, pas de doublons, pas de texte avant l'outil, tailles et couleurs cohérentes (une couleur par famille), rien qui se chevauche, rien de laid.
+4. **Diplômes et partage** : tout ce qui donne un diplôme se voit (🎓), chaque activité finie propose la suite, chaque réussite propose le diplôme et le partage, sans jamais déranger l'apprentissage.
+5. **Trois formats** : la même page en téléphone, tablette et PC ; rien de cassé, chaque format garde sa présentation.
+
 ## 3. Vérifier avant de livrer
 - Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
 - Chercher soi-même les bugs logiques avant Fabrice (ex. « Origine » qui ne remet pas tout, un élément qui disparaît, un toucher qui colorie plusieurs parties).
