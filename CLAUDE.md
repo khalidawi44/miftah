@@ -39,7 +39,7 @@ Avant toute livraison qui touche l'interface, Claude fait relire par une équipe
 5. **Trois formats** : la même page en téléphone, tablette et PC ; rien de cassé, chaque format garde sa présentation.
 
 ## 2 sexies. Récitation sans écouteurs (Fabrice, 17/12/2026)
-- Sans écouteurs, le micro du téléphone entend surtout le haut-parleur : réciter en même temps que le récitateur est impossible. Le mode « Sans écouteurs » (par défaut) fonctionne donc à tour de rôle : le récitateur dit un verset, se tait, la personne le récite seule (`ttStart`, `ttMe`, `ttEnd`), sa voix est calée sur le verset du récitateur. L'enregistrement « Ma voix » ne contient que sa voix. Ne jamais revenir à la récitation simultanée sur haut-parleur.
+- Sans écouteurs, le micro du téléphone entend surtout le haut-parleur : réciter en même temps que le récitateur est impossible. Le mode « Sans écouteurs » (par défaut) fonctionne donc à tour de rôle : le récitateur dit un verset, se tait, la personne le récite seule (`ttStart`, `ttMe`, `ttEnd`), sa voix est calée sur le verset du récitateur. L'enregistrement « Ma voix » ne contient que sa voix. Ne jamais revenir à la récitation simultanée sur haut-parleur. Le choix « Sans écouteurs · à tour de rôle » / « Avec écouteurs · en même temps que lui » est juste au-dessus du bouton, avec une phrase qui dit pourquoi on ne peut pas réciter en même temps sans écouteurs ; le bouton dit « Réciter à tour de rôle » ou « Réciter avec lui ».
 
 ## 3. Vérifier avant de livrer
 - Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
@@ -93,7 +93,7 @@ Avant toute livraison qui touche l'interface, Claude fait relire par une équipe
 - Le menu ☰ « Tout Miftâh » (`HMB` dans `index.html`) range les rubriques par but (« Je veux… ») : Mes diplômes, Réciter et mémoriser, Lire et écouter le Coran, Apprendre l'arabe, Comprendre la religion, Pratiquer la religion (prière, qibla, invocations, dhikr, Ramadan), Créer et imprimer, Mes progrès, Compte et réglages. Nouveautés en bas.
 - Chaque famille a sa propre couleur, nettement différente des autres (17/12/2026).
 - L'ordre suit le choix de départ de chacun (`hmbOrd`, `st.pref`) : ce qu'il veut faire passe en premier, « Mes diplômes » en tête s'il vise la maîtrise ou la récitation.
-- Tout ce qui délivre un diplôme porte le badge « 🎓 Diplôme » (`DIPH`). Penser à ceux qui ne savent pas : chaque symbole a un mot (l'étoile dit « Garder »).
+- Tout ce qui délivre un diplôme porte le badge « 🎓 Diplôme » (`DIPH`). Penser à ceux qui ne savent pas : chaque symbole a un mot (l'étoile dit « Épingler »).
 - Chaque rubrique a une ligne « à quoi ça sert » et des mots-clés (synonymes, sans accents) pour la recherche. Les sous-modes utiles ont leur propre entrée (ex. « Mélodie : sourate entière »).
 - Tout nouvel outil ou mode doit être ajouté à `HMB` avec sa description et ses mots-clés dans le même commit, sinon personne ne le trouve.
 - En haut du menu : « Mes raccourcis » (☆ pour épingler, `st.pins`) et « Ouvert récemment » (`st.rcnt`), qui suivent le compte.
