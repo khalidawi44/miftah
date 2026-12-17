@@ -21,6 +21,7 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Pas de paragraphes d'explication avant l'outil : ils vont dans un « Comment ça marche » replié en bas.
 - Pas d'amas de gadgets : options secondaires repliées, accueil réduit à l'essentiel (le reste s'ajoute avec « Mon accueil »), pas de fenêtre qui surgit par-dessus.
 - Tout ce qui se déplie (`details`) se voit comme un menu : flèche dorée dans un rond à droite (même dessin que les listes de choix), qui se retourne quand c'est ouvert ; les options repliées (ex. « Trier les récitateurs ») ont en plus un cadre comme une liste de choix. Même taille de texte, pas plus gros (Fabrice, 17/12/2026).
+- On peut toujours fermer ce qu'on lit (Fabrice, 17/12/2026) : toute fenêtre, catalogue ou plein écran a un bouton « ✕ Fermer » bien visible, se ferme aussi avec Échap et le bouton Retour du téléphone. Jamais de PDF ou de page ouverts dans un onglet à part (`target="_blank"`) : dans l'appli installée sur iPhone ils ne se ferment pas, il faut tuer l'appli. Les PDF se téléchargent (`saveFile`). Un catalogue sert à choisir : on coche les modèles, on choisit l'encre, on imprime seulement la sélection (`catPrint`).
 - Le bouton Menu est bien visible (doré, avec le mot « Menu » sur téléphone).
 
 ## 2 quater. Diplômes, suite et partage (Fabrice, 17/12/2026)
