@@ -77,7 +77,10 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Seuls restent propres à l'appareil : les clés de `SYNC_KEEP` (session, lecteur ouvert ou replié, autorisation du micro…). Le vrai nom (`st.name`) n'est jamais envoyé.
 
 ## 12. Tout se trouve facilement (règle du 15/12/2026)
-- Le menu ☰ « Tout Miftâh » (`HMB` dans `index.html`) range les rubriques par but (« Je veux… ») : Lire et écouter, Réciter et mémoriser, Apprendre l'arabe, Comprendre la religion, Créer et imprimer, Progrès et diplômes, Compte et réglages.
+- Le menu ☰ « Tout Miftâh » (`HMB` dans `index.html`) range les rubriques par but (« Je veux… ») : Mes diplômes, Réciter et mémoriser, Lire et écouter le Coran, Apprendre l'arabe, Comprendre la religion, Pratiquer la religion (prière, qibla, invocations, dhikr, Ramadan), Créer et imprimer, Mes progrès, Compte et réglages. Nouveautés en bas.
+- Chaque famille a sa propre couleur, nettement différente des autres (17/12/2026).
+- L'ordre suit le choix de départ de chacun (`hmbOrd`, `st.pref`) : ce qu'il veut faire passe en premier, « Mes diplômes » en tête s'il vise la maîtrise ou la récitation.
+- Tout ce qui délivre un diplôme porte le badge « 🎓 Diplôme » (`DIPH`). Penser à ceux qui ne savent pas : chaque symbole a un mot (l'étoile dit « Garder »).
 - Chaque rubrique a une ligne « à quoi ça sert » et des mots-clés (synonymes, sans accents) pour la recherche. Les sous-modes utiles ont leur propre entrée (ex. « Mélodie : sourate entière »).
 - Tout nouvel outil ou mode doit être ajouté à `HMB` avec sa description et ses mots-clés dans le même commit, sinon personne ne le trouve.
 - En haut du menu : « Mes raccourcis » (☆ pour épingler, `st.pins`) et « Ouvert récemment » (`st.rcnt`), qui suivent le compte.
