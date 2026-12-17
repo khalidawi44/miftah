@@ -29,6 +29,7 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Diplômes par degré de difficulté (`dTier`, `S.tier`) : 1 Bronze, 2 Argent, 3 Or, 4 Excellence ; le dessin s'enrichit avec le degré (couleurs, cadre intérieur, rayons, étoiles latérales). Plus le diplôme est élevé, plus l'examen est long et les pièges proches (histoire : 10, 20, 20 puis 40 questions, 70 à 85 %).
 - Questions d'histoire tirées des fiches elles-mêmes (`hQs`) : quiz de 3 questions par fiche, puis examen par partie. Rien d'inventé.
 - Médailles (avatars mérités) : médaille en étoile à 8 branches, métal bronze, argent puis or, symbole dessiné (pas de texte arabe en guise d'icône), noms qui ont du sens comme titre.
+- Quand une médaille est gagnée, la fenêtre de réussite propose tout de suite de choisir sa médaille d'avatar parmi toutes celles obtenues, de la plus prestigieuse à la plus simple (`avPickHtml`, `avScore` : l'assiduité compte moins que la récitation, l'arabe ou l'histoire). Fabrice, 17/12/2026.
 
 ## 2 quinquies. Équipe de relecture (Fabrice, 17/12/2026, en dur)
 Avant toute livraison qui touche l'interface, Claude fait relire par une équipe d'agents qui pensent comme Fabrice. Chaque agent a une seule tâche, regarde les pages en vrai (Playwright, téléphone 390 × 844 d'abord) et rend une liste de problèmes : page, élément, pourquoi c'est un problème, correction proposée, gravité. Les agents ne modifient rien : Claude tranche et corrige.
