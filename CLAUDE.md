@@ -22,6 +22,12 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Pas d'amas de gadgets : options secondaires repliées, accueil réduit à l'essentiel (le reste s'ajoute avec « Mon accueil »), pas de fenêtre qui surgit par-dessus.
 - Le bouton Menu est bien visible (doré, avec le mot « Menu » sur téléphone).
 
+## 2 quater. Diplômes, suite et partage (Fabrice, 17/12/2026)
+- Tout ce qui délivre un diplôme est regroupé : page `#diplomes` (« Mes diplômes ») et bandeau doré en tête du menu, plus la section « Mes diplômes » de `HMB`. Tout nouveau diplôme y est ajouté.
+- Chaque activité finie propose la suite (`nextHtml`, ordre `RPATH` : Al-Fâtiha, puis An-Nâs, Al-Falaq, Al-Ikhlâs…).
+- Chaque réussite ouvre une seule fenêtre `winPop` : bravo, lien vers le diplôme, « Partager ma réussite » (lien de l'appli), et la suite. Jamais pendant une activité, jamais sans réussite : l'apprentissage passe avant.
+- Médailles (avatars mérités) : médaille en étoile à 8 branches, métal bronze, argent puis or, symbole dessiné (pas de texte arabe en guise d'icône), noms qui ont du sens comme titre.
+
 ## 3. Vérifier avant de livrer
 - Tester chaque fonction dans un navigateur au format iPhone (390 × 844, tactile) avec Playwright : aucun `pageerror`, captures d'écran regardées, PDF ouverts et rendus vérifiés.
 - Chercher soi-même les bugs logiques avant Fabrice (ex. « Origine » qui ne remet pas tout, un élément qui disparaît, un toucher qui colorie plusieurs parties).
