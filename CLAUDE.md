@@ -26,6 +26,8 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 - Tout ce qui délivre un diplôme est regroupé : page `#diplomes` (« Mes diplômes ») et bandeau doré en tête du menu, plus la section « Mes diplômes » de `HMB`. Tout nouveau diplôme y est ajouté.
 - Chaque activité finie propose la suite (`nextHtml`, ordre `RPATH` : Al-Fâtiha, puis An-Nâs, Al-Falaq, Al-Ikhlâs…).
 - Chaque réussite ouvre une seule fenêtre `winPop` : bravo, lien vers le diplôme, « Partager ma réussite » (lien de l'appli), et la suite. Jamais pendant une activité, jamais sans réussite : l'apprentissage passe avant.
+- Diplômes par degré de difficulté (`dTier`, `S.tier`) : 1 Bronze, 2 Argent, 3 Or, 4 Excellence ; le dessin s'enrichit avec le degré (couleurs, cadre intérieur, rayons, étoiles latérales). Plus le diplôme est élevé, plus l'examen est long et les pièges proches (histoire : 10, 20, 20 puis 40 questions, 70 à 85 %).
+- Questions d'histoire tirées des fiches elles-mêmes (`hQs`) : quiz de 3 questions par fiche, puis examen par partie. Rien d'inventé.
 - Médailles (avatars mérités) : médaille en étoile à 8 branches, métal bronze, argent puis or, symbole dessiné (pas de texte arabe en guise d'icône), noms qui ont du sens comme titre.
 
 ## 3. Vérifier avant de livrer
