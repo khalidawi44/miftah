@@ -65,7 +65,7 @@ Avant toute livraison qui touche l'interface, Claude fait relire par une équipe
 
 ## 5. Contenu religieux et sources
 - Ne jamais inventer : chaque hadith avec sa source et son degré (sahîh, hasan, faible) vérifiés ; signaler les versions faibles ; distinguer parole du Prophète ﷺ et parole d'un savant.
-- Textes du Coran tirés des données de l'appli ; traduction : Rachid Maach (QuranEnc), sans modification.
+- Textes du Coran tirés des données de l'appli ; traduction : Muhammad Hamidullah (QuranEnc), sans modification.
 - Sujets discutés (ex. « miracle scientifique ») : présenter les positions sans trancher.
 - Dire « Je ne peux pas confirmer ça » quand une information n'est pas vérifiable.
 
