@@ -22,6 +22,9 @@ Ces règles viennent de Fabrice (propriétaire de l'appli). Elles s'appliquent �
 ## 1 ter. Koufi orné partout (Fabrice, 21/12/2026)
 - Le koufi palmier (KFO-P) et le koufi carré (SQK) sont proposés dans toutes les pages de création : Créer une œuvre, Composer une œuvre (tracé vectoriel coloriable, `ornePath`), Pochoir mural (plein ou contour), et en modèles à colorier (bib/c, catégorie « Koufi palmier »). Tout nouvel outil de création doit les proposer aussi.
 
+## 1 quater. Tout s'ajoute dans Composer (Fabrice, 22/12/2026)
+- « Composer une œuvre » est l'atelier où tout s'assemble : calligraphies, texte (tous les styles, koufi orné compris), koufi carré, calame, frises, carreaux et cadres de la bibliothèque, carreaux et motifs (`MOTIF`, `motifSVG`), ornements (coins, médaillons, arcs, bordures, fleurons, cadres complets : `ornSVG`), symboles décoratifs (`SYM`). Chaque page de création (Créer une œuvre, Motifs, Ornements…) a un bouton « 🖼 Ajouter à une composition » (`sendToCompo`). Tout nouveau décor ou outil doit être ajoutable dans Composer.
+
 ## 2 bis. Priorité : parcours intuitif et apprentissage diplômant
 - Règle de Fabrice (11/12/2026) pour tout ce qu'on fait : privilégier un parcours simple et intuitif, guidé vers l'apprentissage qui mène aux diplômes.
 - Les réglages (fond, police…) restent faciles à trouver : sur PC et tablette bouton 🎨 en haut ; sur téléphone « 🎨 Fond et police » en tête du menu (le bouton 🎨 de l'en-tête noyait le menu, Fabrice 17/12/2026).
