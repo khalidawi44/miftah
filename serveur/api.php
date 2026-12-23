@@ -188,6 +188,16 @@ function pushOne(array $v, array $sub, string $payload, int $ttl = 86400, string
     CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: ' . $ttl, 'Urgency: ' . $urg, 'Authorization: vapid t=' . vapidJwt($v, $aud) . ', k=' . $v['pub']]]);
   curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); return $code;
 }
+// Notification à l'administrateur (nouveau compte…) sur les téléphones qu'il a inscrits dans Réglages
+function admNotify(PDO $pdo, string $title, string $body, string $url = './#users'): void {
+  try {
+    $subs = cfgGet($pdo, 'admpush', []); if (!$subs) return;
+    $v = vapid($pdo); $keep = [];
+    $payload = json_encode(['title' => $title, 'body' => $body, 'url' => $url, 'tag' => 'adm' . time()], JSON_UNESCAPED_UNICODE);
+    foreach ($subs as $s) { if (!preg_match(PUSHHOSTS, $s['ep'] ?? '')) continue; $code = pushOne($v, $s, $payload, 86400, 'high'); if ($code === 404 || $code === 410) continue; $keep[] = $s; }
+    if (count($keep) !== count($subs)) cfgSet($pdo, 'admpush', $keep);
+  } catch (Throwable $e) { /* une notification ratée ne doit jamais bloquer une inscription */ }
+}
 // ---------- Heures de prière (même calcul astronomique que l'appli, voir PT dans index.html)
 const PRM = ['uoif' => [12, 12], 'mwl' => [18, 17], 'isna' => [15, 15]];
 function prTimes(int $y, int $mo, int $d, float $lat, float $lng, array $o, DateTimeZone $tz): array {
@@ -306,6 +316,8 @@ case 'register': {
   } catch (PDOException $e) { fail('Ce nom d\'utilisateur est déjà pris'); }
   $uid = (int)$pdo->lastInsertId();
   $sent = newCode($pdo, $uid, 'verify', $em, 'confirmer ton adresse e-mail');
+  $nb = (int)$pdo->query('SELECT COUNT(*) FROM mf_users')->fetchColumn();
+  admNotify($pdo, '🎉 Nouveau compte : ' . $p, 'Inscrit à l\'instant (compte n° ' . $nb . '). Il doit encore confirmer son e-mail.');
   out(['ok' => true, 'verify' => true, 'pseudo' => $p, 'email' => emailMask($em), 'sent' => $sent]);
 }
 case 'verify': {
@@ -314,6 +326,7 @@ case 'verify': {
   if (!$u) fail('Compte introuvable');
   $em = useCode($pdo, (int)$u['id'], 'verify', (string)($in['code'] ?? ''));
   try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
+  admNotify($pdo, '✅ ' . $u['pseudo'] . ' a confirmé son e-mail', 'Son compte est actif. Tu peux voir son parcours dans Utilisateurs.');
   out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'], !isset($in['rem']) || !empty($in['rem']))]);
 }
 case 'resend': {
@@ -938,6 +951,22 @@ case 'adm_contest': {
 }
 case 'adm_audio': {
   admAuth($pdo); $e = $pdo->prepare('SELECT * FROM mf_entries WHERE id = ?'); $e->execute([(int)($_GET['entry'] ?? 0)]); $e = $e->fetch(); if (!$e) fail('Introuvable', 404); sendAudio($e);
+}
+case 'adm_push': {
+  admAuth($pdo);
+  $subs = cfgGet($pdo, 'admpush', []);
+  if (!empty($in['test'])) { admNotify($pdo, '🔔 Notifications actives', 'Tu seras prévenu à chaque nouveau compte sur Miftâh.'); out(['ok' => true, 'n' => count($subs)]); }
+  $ep = (string)($in['ep'] ?? '');
+  if ($ep === '') out(['ok' => true, 'n' => count($subs)]);
+  if (!preg_match(PUSHHOSTS, $ep) || strlen($ep) > 1000) fail('Adresse de notification refusée');
+  $subs = array_values(array_filter($subs, fn($s) => ($s['ep'] ?? '') !== $ep));
+  if (empty($in['off'])) {
+    $p = (string)($in['p256dh'] ?? ''); $au = (string)($in['auth'] ?? '');
+    if (strlen(b64ud($p)) !== 65 || strlen(b64ud($au)) !== 16) fail('Clés de notification invalides');
+    $subs[] = ['ep' => $ep, 'p256dh' => $p, 'auth' => $au]; $subs = array_slice($subs, -10);
+  }
+  cfgSet($pdo, 'admpush', $subs);
+  out(['ok' => true, 'n' => count($subs)]);
 }
 case 'adm_cfg': {
   admAuth($pdo);

@@ -305,10 +305,26 @@ async function send(){const m=$('#main');m.innerHTML=head('Envoyer un message','
     const r=await api('adm_send',{to:SEND.to==='all'?'all':SEND.to,title:$('#stt').value,body:$('#sbd').value,link:$('#slk').value,push:$('#spu').checked,note:$('#sno').checked});$('#sgo2').disabled=false;
     if(!r.ok){$('#sres2').textContent=r.err||'Erreur';return}toast('Message envoyé');$('#sres2').textContent=`Envoyé${r.note?' sur l\'accueil de l\'appli':''}${$('#spu').checked?` · notifications : ${r.sent} reçue(s) sur ${r.subs} appareil(s)${r.removed?', '+r.removed+' appareil(s) désabonné(s) retiré(s)':''}`:''}.`;$('#stt').value='';$('#sbd').value=''}}
 
+// ---------- Notifications de l'administrateur (nouveau compte)
+const b64k=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function admReg(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return null;const r=await navigator.serviceWorker.register('sw.js',{scope:'./'});await navigator.serviceWorker.ready;return r}
+async function admPushUI(){const st=$('#apst');if(!st)return;const say=t=>{st.textContent=t};
+  try{const r=await admReg();if(!r){say('Ce navigateur ne reçoit pas les notifications. Sur iPhone, ouvre l\'administration depuis son icône sur l\'écran d\'accueil.');return}const s=await r.pushManager.getSubscription();say(s&&Notification.permission==='granted'?'✅ Activé sur ce téléphone : tu seras prévenu à chaque nouveau compte.':'Pas encore activé sur ce téléphone.')}catch(e){say('Notifications indisponibles ici.')}
+  $('#apon').onclick=async()=>{try{const r=await admReg();if(!r){toast('Ouvre l\'administration depuis son icône sur l\'écran d\'accueil');return}
+    const p=await Notification.requestPermission();if(p!=='granted'){toast('Notifications refusées : autorise-les dans les réglages du téléphone');return}
+    const k=await api('push_key');if(!k.ok){toast(k.err||'Erreur');return}
+    let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64k(k.key)});
+    const j=s.toJSON(),x=await api('adm_push',{ep:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth});
+    if(!x.ok){toast(x.err||'Erreur');return}say('✅ Activé sur ce téléphone : tu seras prévenu à chaque nouveau compte.');toast('Activé. Un essai part tout de suite.');api('adm_push',{test:1})}catch(e){toast('Impossible d\'activer : '+(e.message||e))}};
+  $('#aptest').onclick=async()=>{const x=await api('adm_push',{test:1});toast(x.ok?(x.n?'Essai envoyé à '+x.n+' téléphone(s)':'Aucun téléphone activé'):(x.err||'Erreur'))};
+  $('#apoff').onclick=async()=>{try{const r=await admReg();const s=r&&await r.pushManager.getSubscription();if(s){await api('adm_push',{ep:s.endpoint,off:1});await s.unsubscribe()}say('Arrêté sur ce téléphone.');toast('Notifications arrêtées sur ce téléphone')}catch(e){toast('Erreur')}}}
 // ---------- Réglages (annonce, emplacements de l'accueil)
 async function cfg(){const m=$('#main');m.innerHTML=head('Réglages','Ce que voient les utilisateurs sur l\'accueil')+'<p class="empty">Chargement…</p>';const j=await api('adm_cfg');if(VIEW!=='cfg')return;if(!j.ok){m.innerHTML=head('Réglages',esc(j.err));return}
   const p=j.pub||{},a=Object.assign({on:false,txt:'',link:'',lbl:'',tone:'or'},p.ann||{});let T=Array.isArray(p.tiles)&&p.tiles.length?p.tiles.filter(t=>TILE[t.k]):TDEF.map(k=>({k,on:true}));Object.keys(TILE).forEach(k=>{if(!T.some(t=>t.k===k))T.push({k,on:false})});
   m.innerHTML=head('Réglages','Ce que voient les utilisateurs sur l\'accueil',`<button class="btn p" id="csave">Enregistrer</button>`)+`<div class="grid g2">
+  <div class="card"><h3>🔔 Me prévenir sur ce téléphone</h3><p class="mut" id="apst">Une notification à chaque nouveau compte, puis quand il confirme son e-mail.</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" id="apon">Activer sur ce téléphone</button><button class="btn" id="aptest">Envoyer un essai</button><button class="btn" id="apoff">Arrêter sur ce téléphone</button></div>
+   <p class="mut" style="font-size:13px;margin-top:8px">Sur iPhone : ouvre d'abord l'administration depuis son icône sur l'écran d'accueil (Safari, Partager, « Sur l'écran d'accueil »). Apple n'envoie les notifications qu'aux applis posées sur l'écran d'accueil.</p></div>
   <div class="card"><h3>📣 Annonce sur l'accueil</h3><div class="row" style="justify-content:space-between"><span>Afficher l'annonce</span><label class="sw"><input type="checkbox" id="aon" ${a.on?'checked':''}><span></span></label></div>
    <label class="f" for="atx">Texte (300 caractères au plus)</label><textarea id="atx" rows="3" maxlength="300">${esc(a.txt)}</textarea>
    <label class="f" for="alk">Le bouton mène vers</label><select id="alk">${PAGES.map(([v,l])=>`<option value="${v}" ${a.link===v?'selected':''}>${l}</option>`).join('')}<option value="__url" ${a.link&&!PAGES.some(x=>x[0]===a.link)?'selected':''}>Une adresse web…</option></select>
@@ -322,6 +338,7 @@ async function cfg(){const m=$('#main');m.innerHTML=head('Réglages','Ce que voi
   ['#aon','#atx','#alb','#aurl'].forEach(s=>$(s).oninput=prev);$('#aon').onchange=prev;$('#alk').onchange=()=>{$('#aurl').hidden=$('#alk').value!=='__url';prev()};$$('[data-t]').forEach(b=>b.onclick=()=>{tone=b.dataset.t;$$('[data-t]').forEach(x=>x.classList.toggle('on',x===b));prev()});prev();
   const tl=()=>{$('#tl').innerHTML=T.map((t,i)=>`<div class="tile ${t.on?'':'off'}"><span class="e">${TILE[t.k][0]}</span><span class="n">${esc(TILE[t.k][1])}</span><button class="btn s" data-up="${i}" ${i?'':'disabled'} aria-label="Monter">↑</button><button class="btn s" data-dn="${i}" ${i<T.length-1?'':'disabled'} aria-label="Descendre">↓</button><label class="sw"><input type="checkbox" data-on="${i}" ${t.on?'checked':''}><span></span></label></div>`).join('');
     $$('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;[T[i-1],T[i]]=[T[i],T[i-1]];tl()});$$('[data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;[T[i+1],T[i]]=[T[i],T[i+1]];tl()});$$('[data-on]').forEach(c=>c.onchange=()=>{T[+c.dataset.on].on=c.checked;tl()})};tl();
+  admPushUI();
   mailCfg();$('#csave2').onclick=()=>$('#csave').click();$('#csave').onclick=async()=>{const lk=$('#alk').value==='__url'?$('#aurl').value.trim():$('#alk').value;if(!T.some(t=>t.on)){toast('Garde au moins une tuile affichée');return}
     const r=await api('adm_cfg',{pub:{ann:{on:$('#aon').checked,txt:$('#atx').value,link:lk,lbl:$('#alb').value,tone},tiles:T}});toast(r.ok?'Réglages enregistrés : visibles dans l\'appli d\'ici quelques minutes':(r.err||'Erreur'))}}
 
