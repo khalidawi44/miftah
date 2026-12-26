@@ -100,6 +100,13 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_recs (user_id INT UNSIGNED NOT NULL, surah SMALLINT UNSIGNED NOT NULL, sc TINYINT UNSIGNED NOT NULL, meta MEDIUMTEXT NOT NULL, file VARCHAR(80) NOT NULL, mime VARCHAR(40) NOT NULL, size INT UNSIGNED NOT NULL, updated BIGINT UNSIGNED NOT NULL, PRIMARY KEY (user_id, surah), FOREIGN KEY (user_id) REFERENCES mf_users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '12')");
   }
+  if ($ver < 13) {
+    // Nouvelles par e-mail : accord explicite (RGPD), date et origine de l'accord, jeton de désinscription en un clic ; journal des envois
+    $cols = array_column($pdo->query('SHOW COLUMNS FROM mf_users')->fetchAll(), 'Field');
+    if (!in_array('news', $cols, true)) $pdo->exec("ALTER TABLE mf_users ADD news TINYINT NOT NULL DEFAULT 0, ADD news_at DATETIME NULL, ADD news_src VARCHAR(20) NOT NULL DEFAULT '', ADD utok CHAR(32) NULL, ADD UNIQUE KEY uq_utok (utok)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_sendlog (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, target VARCHAR(40) NOT NULL, title VARCHAR(120) NOT NULL, chans VARCHAR(40) NOT NULL, n_push INT UNSIGNED NOT NULL DEFAULT 0, n_mail INT UNSIGNED NOT NULL DEFAULT 0, n_fail INT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '13')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = PHP_SAPI === 'cli' ? (($argv[1] ?? '') === 'cron' ? 'pray_cron' : '') : ($_GET['a'] ?? '');
@@ -227,23 +234,23 @@ function emailN(string $e): string { return mb_strtolower(trim($e)); }
 function emailOk(string $e): bool { return strlen($e) <= 190 && (bool)filter_var($e, FILTER_VALIDATE_EMAIL); }
 function emailMask(string $e): string { [$a, $d] = array_pad(explode('@', $e, 2), 2, ''); return mb_substr($a, 0, 2) . str_repeat('•', max(1, mb_strlen($a) - 2)) . '@' . $d; }
 function mimeH(string $s): string { return '=?UTF-8?B?' . base64_encode($s) . '?='; }
-function mailBuild(string $from, string $to, string $subj, string $text, string $html, string $b): string {
-  return "From: " . mimeH('Miftâh') . " <$from>\r\nTo: <$to>\r\nSubject: " . mimeH($subj) . "\r\nDate: " . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@miftahcoran.fr>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"\r\n\r\n"
+function mailBuild(string $from, string $to, string $subj, string $text, string $html, string $b, string $xh = ''): string {
+  return "From: " . mimeH('Miftâh') . " <$from>\r\nTo: <$to>\r\nSubject: " . mimeH($subj) . "\r\n" . $xh . "Date: " . date('r') . "\r\nMessage-ID: <" . bin2hex(random_bytes(12)) . "@miftahcoran.fr>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$b\"\r\n\r\n"
     . "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text)) . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$b--\r\n";
 }
-function smtpSend(array $c, string $to, string $subj, string $text, string $html): bool {
+function smtpSend(array $c, string $to, string $subj, string $text, string $html, string $xh = ''): bool {
   $port = (int)($c['port'] ?? 465); $fp = @stream_socket_client(($port === 465 ? 'ssl://' : 'tcp://') . $c['host'] . ':' . $port, $en, $es, 15); if (!$fp) return false;
   stream_set_timeout($fp, 15);
   $rd = function () use ($fp) { $d = ''; while (($l = fgets($fp, 1024)) !== false) { $d .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $d; };
   $cmd = function (string $x, int $ok) use ($fp, $rd) { fwrite($fp, $x . "\r\n"); return (int)substr($rd(), 0, 3) === $ok; };
   $rd(); $ok = $cmd('EHLO miftahcoran.fr', 250) && $cmd('AUTH LOGIN', 334) && $cmd(base64_encode($c['user']), 334) && $cmd(base64_encode($c['pass']), 235)
     && $cmd('MAIL FROM:<' . $c['user'] . '>', 250) && $cmd('RCPT TO:<' . $to . '>', 250) && $cmd('DATA', 354);
-  if ($ok) { $m = mailBuild($c['user'], $to, $subj, $text, $html, 'b' . bin2hex(random_bytes(8))); $m = preg_replace('/^\./m', '..', $m); fwrite($fp, $m . "\r\n.\r\n"); $ok = (int)substr($rd(), 0, 3) === 250; $cmd('QUIT', 221); }
+  if ($ok) { $m = mailBuild($c['user'], $to, $subj, $text, $html, 'b' . bin2hex(random_bytes(8)), $xh); $m = preg_replace('/^\./m', '..', $m); fwrite($fp, $m . "\r\n.\r\n"); $ok = (int)substr($rd(), 0, 3) === 250; $cmd('QUIT', 221); }
   fclose($fp); return $ok;
 }
-function sendMail(PDO $pdo, string $to, string $subj, string $text, string $html): bool {
-  $c = cfgGet($pdo, 'smtp'); if ($c && !empty($c['host']) && !empty($c['user']) && !empty($c['pass'])) return smtpSend($c, $to, $subj, $text, $html);
-  $b = 'b' . bin2hex(random_bytes(8)); $full = mailBuild('no-reply@miftahcoran.fr', $to, $subj, $text, $html, $b);
+function sendMail(PDO $pdo, string $to, string $subj, string $text, string $html, string $xh = ''): bool {
+  $c = cfgGet($pdo, 'smtp'); if ($c && !empty($c['host']) && !empty($c['user']) && !empty($c['pass'])) return smtpSend($c, $to, $subj, $text, $html, $xh);
+  $b = 'b' . bin2hex(random_bytes(8)); $full = mailBuild('no-reply@miftahcoran.fr', $to, $subj, $text, $html, $b, $xh);
   [$hd, $body] = explode("\r\n\r\n", $full, 2); $hd = preg_replace('/^(To|Subject):.*\r\n/m', '', $hd);
   return @mail($to, mimeH($subj), $body, $hd, '-fno-reply@miftahcoran.fr');
 }
@@ -251,6 +258,41 @@ function codeMail(string $code, string $why): array {
   $t = "Assalâmou ʿalaykoum,\n\nVoici ton code Miftâh pour $why : $code\n\nIl est valable 30 minutes. Si tu n'as rien demandé, ignore ce message.\n\nMiftâh, la clé du Coran\nhttps://miftahcoran.fr";
   $h = '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#141a2e"><p style="font-size:20px;font-weight:bold;color:#1d2a5c;margin:0 0 16px">Miftâh · la clé du Coran</p><p>Assalâmou ʿalaykoum,</p><p>Voici ton code pour ' . htmlspecialchars($why) . ' :</p><p style="font-size:34px;font-weight:bold;letter-spacing:8px;text-align:center;background:#f6efe0;border:2px solid #c99a2e;border-radius:12px;padding:14px">' . $code . '</p><p style="color:#6b7190;font-size:14px">Il est valable 30 minutes. Si tu n\'as rien demandé, ignore ce message.</p><p style="color:#6b7190;font-size:13px"><a href="https://miftahcoran.fr" style="color:#1d2a5c">miftahcoran.fr</a></p></div>';
   return [$t, $h];
+}
+// ---------- Messages de l'équipe : variables, mise en page de l'e-mail (logo en tête), désinscription en un clic
+const SITE = 'https://miftahcoran.fr';
+function fillVars(string $s, ?string $pseudo): string {
+  if ($pseudo === null || $pseudo === '') { $s = preg_replace('/[ \t]*\{pseudo\}/u', '', $s); return preg_replace('/^[ ,]+/u', '', $s); }
+  return str_replace('{pseudo}', $pseudo, $s);
+}
+function utok(PDO $pdo, int $uid): string {
+  $s = $pdo->prepare('SELECT utok FROM mf_users WHERE id = ?'); $s->execute([$uid]); $t = (string)$s->fetchColumn();
+  if (!preg_match('/^[a-f0-9]{32}$/', $t)) { $t = bin2hex(random_bytes(16)); $pdo->prepare('UPDATE mf_users SET utok = ? WHERE id = ?')->execute([$t, $uid]); }
+  return $t;
+}
+function linkAbs(string $l): string { return $l === '' ? SITE . '/' : ($l[0] === '#' ? SITE . '/' . $l : $l); }
+// $why : 'news' (la personne a accepté les nouvelles) ou 'service' (message lié à son compte ou à sa demande)
+function teamMail(string $title, string $body, string $link, string $tok, string $why, string $since = ''): array {
+  $e = fn($x) => htmlspecialchars($x, ENT_QUOTES, 'UTF-8');
+  $unsub = SITE . '/serveur/api.php?a=unsub&t=' . $tok;
+  $paras = array_values(array_filter(array_map('trim', preg_split('/\n\s*\n/u', $body)), 'strlen'));
+  $ph = implode('', array_map(fn($p) => '<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#141a2e">' . nl2br($e($p)) . '</p>', $paras));
+  $btn = $link !== '' ? '<p style="margin:22px 0 6px;text-align:center"><a href="' . $e(linkAbs($link)) . '" style="display:inline-block;background:#1d2a5c;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:13px 26px;border-radius:999px">Ouvrir dans Miftâh</a></p>' : '';
+  $whyT = $why === 'news' ? 'Tu reçois ce message parce que tu as accepté les nouvelles de Miftâh par e-mail' . ($since !== '' ? ' (le ' . $since . ')' : '') . '.' : 'Tu reçois ce message parce qu\'il concerne ton compte Miftâh ou une demande que tu nous as envoyée.';
+  $unT = $why === 'news' ? 'Ne plus recevoir les nouvelles' : 'Ne jamais recevoir les nouvelles par e-mail';
+  $h = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $e($title) . '</title></head><body style="margin:0;background:#f4efe3;padding:0">'
+    . '<div style="display:none;max-height:0;overflow:hidden">' . $e(mb_substr(preg_replace('/\s+/u', ' ', $body), 0, 110)) . '</div>'
+    . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe3"><tr><td align="center" style="padding:20px 10px">'
+    . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">'
+    . '<tr><td style="background:#1d2a5c;padding:20px 24px" align="left"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td><img src="' . SITE . '/icon-192.png" width="52" height="52" alt="" style="display:block;border-radius:12px;border:0"></td><td style="padding-left:14px"><div style="color:#e8c46a;font-size:22px;font-weight:bold">Miftâh</div><div style="color:#c9cfe6;font-size:13px">la clé du Coran</div></td></tr></table></td></tr>'
+    . '<tr><td style="height:4px;background:#c99a2e;font-size:0;line-height:0">&nbsp;</td></tr>'
+    . '<tr><td style="padding:26px 26px 8px"><h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#1d2a5c">' . $e($title) . '</h1>' . $ph . $btn
+    . '<p style="margin:22px 0 4px;font-size:16px;color:#141a2e">L\'équipe Miftâh</p><p style="margin:0 0 18px;font-size:14px"><a href="' . SITE . '" style="color:#a87d1f">miftahcoran.fr</a> · gratuit, et ça le restera</p></td></tr>'
+    . '<tr><td style="background:#f8f5ee;padding:16px 26px;font-size:12px;line-height:1.5;color:#6b7190">' . $e($whyT) . '<br><a href="' . $e($unsub) . '" style="color:#6b7190">' . $unT . '</a> · <a href="' . SITE . '/confidentialite.html" style="color:#6b7190">Confidentialité</a><br>Miftâh, appli gratuite pour apprendre l\'arabe du Coran, miftahcoran.fr</td></tr>'
+    . '</table></td></tr></table></body></html>';
+  $t = $title . "\n\n" . $body . "\n\n" . ($link !== '' ? 'Ouvrir dans Miftâh : ' . linkAbs($link) . "\n\n" : '') . "L'équipe Miftâh\n" . SITE . "\n\n--\n" . $whyT . "\n" . $unT . ' : ' . $unsub;
+  $xh = "List-Unsubscribe: <$unsub>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n";
+  return [$t, $h, $xh];
 }
 function newCode(PDO $pdo, int $uid, string $kind, string $email, string $why): bool {
   $pdo->prepare('DELETE FROM mf_codes WHERE user_id = ? AND kind = ?')->execute([$uid, $kind]);
@@ -315,6 +357,7 @@ case 'register': {
     $pdo->prepare('INSERT INTO mf_users (pseudo, pseudo_n, code_hash, email, email_ok) VALUES (?, ?, ?, ?, 0)')->execute([$p, $n, password_hash($pw, PASSWORD_DEFAULT), $em]);
   } catch (PDOException $e) { fail('Ce nom d\'utilisateur est déjà pris'); }
   $uid = (int)$pdo->lastInsertId();
+  if (!empty($in['news'])) $pdo->prepare("UPDATE mf_users SET news = 1, news_at = NOW(), news_src = 'inscription' WHERE id = ?")->execute([$uid]);
   $sent = newCode($pdo, $uid, 'verify', $em, 'confirmer ton adresse e-mail');
   $nb = (int)$pdo->query('SELECT COUNT(*) FROM mf_users')->fetchColumn();
   admNotify($pdo, '🎉 Nouveau compte : ' . $p, 'Inscrit à l\'instant (compte n° ' . $nb . '). Il doit encore confirmer son e-mail.');
@@ -389,10 +432,10 @@ case 'me': {
   $u = auth($pdo);
   $pdo->prepare('UPDATE mf_users SET seen = NOW() WHERE id = ?')->execute([$u['id']]);
   $pdo->prepare('INSERT IGNORE INTO mf_days (user_id, d) VALUES (?, CURDATE())')->execute([$u['id']]);
-  $av = $pdo->prepare('SELECT av, title, email, email_ok FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
+  $av = $pdo->prepare('SELECT av, title, email, email_ok, news FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
   $s = $pdo->prepare('SELECT state, updated FROM mf_progress WHERE user_id = ?'); $s->execute([$u['id']]);
   $r = $s->fetch();
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'email' => $avr['email'] && (int)$avr['email_ok'] ? emailMask($avr['email']) : '', 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'email' => $avr['email'] && (int)$avr['email_ok'] ? emailMask($avr['email']) : '', 'news' => (int)$avr['news'], 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
 }
 case 'save': {
   limit($pdo, 'save', 120, 3600);
@@ -476,7 +519,28 @@ case 'msg': {
 case 'notes': {
   $u = optUser($pdo); $since = max(0, (int)($_GET['since'] ?? 0));
   $s = $pdo->prepare('SELECT id, title, body, link, created, user_id IS NOT NULL AS perso FROM mf_notes WHERE id > ? AND (user_id IS NULL OR user_id = ?) ORDER BY id DESC LIMIT 30'); $s->execute([$since, $u['id'] ?? 0]);
-  out(['ok' => true, 'notes' => $s->fetchAll()]);
+  $ps = $u['pseudo'] ?? null; $rows = array_map(fn($r) => ['title' => fillVars((string)$r['title'], $ps), 'body' => fillVars((string)$r['body'], $ps)] + $r, $s->fetchAll());
+  out(['ok' => true, 'notes' => $rows]);
+}
+case 'news': {
+  // S'inscrire ou se désinscrire des nouvelles par e-mail depuis l'appli
+  $u = auth($pdo);
+  if (isset($in['on'])) { $on = !empty($in['on']);
+    $pdo->prepare($on ? "UPDATE mf_users SET news = 1, news_at = NOW(), news_src = 'appli' WHERE id = ?" : "UPDATE mf_users SET news = 0, news_at = NOW(), news_src = 'appli' WHERE id = ?")->execute([$u['id']]); }
+  $s = $pdo->prepare('SELECT news, email_ok FROM mf_users WHERE id = ?'); $s->execute([$u['id']]); $r = $s->fetch();
+  out(['ok' => true, 'news' => (int)$r['news'], 'emailOk' => (int)$r['email_ok']]);
+}
+case 'unsub': {
+  // Lien « Ne plus recevoir » des e-mails : sans connexion, en un clic (et désinscription automatique des messageries, RFC 8058)
+  $t = (string)($_GET['t'] ?? ''); $okT = preg_match('/^[a-f0-9]{32}$/', $t) === 1; $done = false; $back = false;
+  if ($okT) { limit($pdo, 'unsub', 60, 3600);
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['re'] ?? '') === '1') { $q = $pdo->prepare("UPDATE mf_users SET news = 1, news_at = NOW(), news_src = 'lien' WHERE utok = ?"); $q->execute([$t]); $back = $q->rowCount() > 0; }
+    else { $q = $pdo->prepare("UPDATE mf_users SET news = 0, news_at = NOW(), news_src = 'lien' WHERE utok = ?"); $q->execute([$t]); $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE utok = ?'); $c->execute([$t]); $done = (bool)$c->fetchColumn(); } }
+  header('Content-Type: text/html; charset=utf-8'); header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src " . SITE . "; form-action 'self'");
+  $msg = $back ? ['Te revoilà inscrit', 'Tu recevras de nouveau les nouvelles de Miftâh par e-mail. Tu peux te désinscrire à tout moment.'] : ($done ? ['C\'est fait : tu es désinscrit', 'Tu ne recevras plus les nouvelles de Miftâh par e-mail. Les messages liés à ton compte (code de connexion, mot de passe oublié) restent possibles.'] : ['Lien non valable', 'Ce lien de désinscription ne correspond à aucun compte. Tu peux régler tes e-mails dans l\'appli : Mon compte, « Nouvelles par e-mail ».']);
+  $form = $done ? '<form method="post"><input type="hidden" name="re" value="1"><button style="margin-top:8px;background:none;border:1px solid #c99a2e;color:#1d2a5c;border-radius:999px;padding:10px 18px;font-size:15px">Je me suis trompé : me réinscrire</button></form>' : '';
+  echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Miftâh · e-mails</title></head><body style="margin:0;background:#f4efe3;font-family:Arial,Helvetica,sans-serif;color:#141a2e"><div style="max-width:480px;margin:40px auto;background:#fff;border-radius:18px;overflow:hidden"><div style="background:#1d2a5c;padding:18px 22px;display:flex;align-items:center;gap:12px"><img src="' . SITE . '/icon-192.png" width="44" height="44" alt="" style="border-radius:10px"><b style="color:#e8c46a;font-size:20px">Miftâh</b></div><div style="padding:22px"><h1 style="font-size:21px;color:#1d2a5c;margin:0 0 10px">' . $msg[0] . '</h1><p style="line-height:1.5">' . $msg[1] . '</p>' . $form . '<p style="margin-top:18px"><a href="' . SITE . '/" style="color:#a87d1f">Retour à Miftâh</a></p></div></div></body></html>';
+  exit;
 }
 case 'push_key': {
   out(['ok' => true, 'key' => vapid($pdo)['pub']]);
@@ -873,28 +937,51 @@ case 'adm_msg': {
   fail('Action inconnue');
 }
 case 'adm_send': {
-  admAuth($pdo); @set_time_limit(120);
-  $t = mb_substr(trim((string)($in['title'] ?? '')), 0, 80); $b = mb_substr(trim((string)($in['body'] ?? '')), 0, 1000); $l = mb_substr(trim((string)($in['link'] ?? '')), 0, 200);
+  admAuth($pdo); @set_time_limit(300);
+  $t = mb_substr(trim((string)($in['title'] ?? '')), 0, 80); $b = mb_substr(trim((string)($in['body'] ?? '')), 0, 3000); $l = mb_substr(trim((string)($in['link'] ?? '')), 0, 200);
   if ($t === '' || $b === '') fail('Titre et message obligatoires');
   if ($l !== '' && !preg_match('~^(#[\w-]{1,40}|https://[^\s<>"]{3,190})$~u', $l)) fail('Lien : une page de l\'appli (#reciter) ou une adresse https://');
-  $to = $in['to'] ?? 'all'; $uid = $to === 'all' ? null : (int)$to;
-  if ($uid !== null) { $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE id = ?'); $c->execute([$uid]); if (!$c->fetchColumn()) fail('Utilisateur introuvable'); }
-  $res = ['note' => 0, 'sent' => 0, 'failed' => 0, 'removed' => 0, 'subs' => 0];
+  $to = $in['to'] ?? 'all'; $uid = $to === 'all' ? null : (int)$to; $one = null; $service = $uid !== null && !empty($in['service']);
+  if ($uid !== null) { $c = $pdo->prepare('SELECT id, pseudo, email, email_ok, news, news_at FROM mf_users WHERE id = ?'); $c->execute([$uid]); $one = $c->fetch(); if (!$one) fail('Utilisateur introuvable'); }
+  // Aperçu : l'e-mail exactement comme il partira, et le texte pour SMS ou WhatsApp
+  if (!empty($in['preview'])) { $ps = $one['pseudo'] ?? 'Ikram'; [$mt, $mh] = teamMail(fillVars($t, $ps), fillVars($b, $ps), $l, str_repeat('0', 32), $service ? 'service' : 'news', date('d/m/Y'));
+    out(['ok' => true, 'html' => $mh, 'sms' => fillVars($t, $ps) . "\n\n" . fillVars($b, $ps) . "\n\n" . linkAbs($l) . "\nL'équipe Miftâh"]); }
+  $res = ['note' => 0, 'sent' => 0, 'failed' => 0, 'removed' => 0, 'subs' => 0, 'mail' => 0, 'mailFail' => 0, 'mailSkip' => 0];
   if (!empty($in['note'])) { $pdo->prepare('INSERT INTO mf_notes (user_id, title, body, link) VALUES (?, ?, ?, ?)')->execute([$uid, $t, $b, $l]); $res['note'] = (int)$pdo->lastInsertId(); }
   if (!empty($in['push'])) {
-    $v = vapid($pdo); $q = $uid === null ? $pdo->query('SELECT eh, ep, p256dh, auth FROM mf_push') : $pdo->prepare('SELECT eh, ep, p256dh, auth FROM mf_push WHERE user_id = ?');
+    $v = vapid($pdo); $q = $uid === null ? $pdo->query('SELECT p.eh, p.ep, p.p256dh, p.auth, u.pseudo FROM mf_push p LEFT JOIN mf_users u ON u.id = p.user_id') : $pdo->prepare('SELECT p.eh, p.ep, p.p256dh, p.auth, u.pseudo FROM mf_push p JOIN mf_users u ON u.id = p.user_id WHERE p.user_id = ?');
     if ($uid !== null) $q->execute([$uid]);
-    $payload = json_encode(['title' => $t, 'body' => $b, 'url' => $l !== '' ? ($l[0] === '#' ? './' . $l : $l) : './', 'tag' => 'n' . $res['note']], JSON_UNESCAPED_UNICODE);
-    foreach ($q->fetchAll() as $sub) { $res['subs']++; $code = pushOne($v, $sub, $payload);
+    foreach ($q->fetchAll() as $sub) { $res['subs']++; $ps = $sub['pseudo'] ?? null;
+      $payload = json_encode(['title' => fillVars($t, $ps), 'body' => mb_substr(fillVars($b, $ps), 0, 400), 'url' => $l !== '' ? ($l[0] === '#' ? './' . $l : $l) : './', 'tag' => 'n' . $res['note']], JSON_UNESCAPED_UNICODE);
+      $code = pushOne($v, $sub, $payload);
       if ($code >= 200 && $code < 300) $res['sent']++; else { $res['failed']++; if ($code === 404 || $code === 410) { $pdo->prepare('DELETE FROM mf_push WHERE eh = ?')->execute([$sub['eh']]); $res['removed']++; } } }
   }
+  if (!empty($in['mail'])) {
+    // RGPD : à tout le monde, seulement ceux qui ont accepté les nouvelles ; à une personne, il faut son accord ou un message de service
+    if ($uid === null) $rows = $pdo->query('SELECT id, pseudo, email, news_at FROM mf_users WHERE news = 1 AND email_ok = 1 AND email IS NOT NULL')->fetchAll();
+    else { $rows = []; if ((int)$one['email_ok'] && $one['email'] && ((int)$one['news'] || $service)) $rows[] = $one; else $res['mailSkip'] = 1; }
+    foreach ($rows as $r) { [$mt, $mh, $xh] = teamMail(fillVars($t, $r['pseudo']), fillVars($b, $r['pseudo']), $l, utok($pdo, (int)$r['id']), $service ? 'service' : 'news', $r['news_at'] ? date('d/m/Y', strtotime((string)$r['news_at'])) : '');
+      if (sendMail($pdo, (string)$r['email'], fillVars($t, $r['pseudo']), $mt, $mh, $xh)) $res['mail']++; else $res['mailFail']++;
+      if (count($rows) > 20) usleep(300000); }
+  }
+  $ch = implode(',', array_keys(array_filter(['appli' => !empty($in['note']), 'push' => !empty($in['push']), 'mail' => !empty($in['mail'])])));
+  $pdo->prepare('INSERT INTO mf_sendlog (target, title, chans, n_push, n_mail, n_fail) VALUES (?, ?, ?, ?, ?, ?)')->execute([$uid === null ? 'tous' : mb_substr((string)$one['pseudo'], 0, 40), $t, $ch, $res['sent'], $res['mail'], $res['failed'] + $res['mailFail']]);
   out(['ok' => true] + $res);
+}
+case 'adm_tpl': {
+  // Modèles de messages enregistrés par l'administrateur
+  admAuth($pdo); $L = cfgGet($pdo, 'tpl', []); if (!is_array($L)) $L = [];
+  if (isset($in['save'])) { $x = (array)$in['save']; $n = mb_substr(trim((string)($x['name'] ?? '')), 0, 40); if ($n === '') fail('Donne un nom au modèle');
+    $it = ['id' => preg_match('/^[a-z0-9]{8}$/', (string)($x['id'] ?? '')) ? $x['id'] : bin2hex(random_bytes(4)), 'name' => $n, 'title' => mb_substr((string)($x['title'] ?? ''), 0, 80), 'body' => mb_substr((string)($x['body'] ?? ''), 0, 3000), 'link' => mb_substr((string)($x['link'] ?? ''), 0, 200), 'service' => !empty($x['service'])];
+    $L = array_values(array_filter($L, fn($y) => ($y['id'] ?? '') !== $it['id'])); $L[] = $it; if (count($L) > 60) fail('60 modèles au plus'); cfgSet($pdo, 'tpl', $L); out(['ok' => true, 'tpl' => $L, 'id' => $it['id']]); }
+  if (isset($in['del'])) { $L = array_values(array_filter($L, fn($y) => ($y['id'] ?? '') !== (string)$in['del'])); cfgSet($pdo, 'tpl', $L); }
+  out(['ok' => true, 'tpl' => $L]);
 }
 case 'adm_notes': {
   admAuth($pdo);
   if (!empty($in['del'])) { $pdo->prepare('DELETE FROM mf_notes WHERE id = ?')->execute([(int)$in['del']]); out(['ok' => true]); }
   $s = $pdo->query('SELECT n.id, n.title, n.body, n.link, n.created, n.user_id, u.pseudo FROM mf_notes n LEFT JOIN mf_users u ON u.id = n.user_id ORDER BY n.id DESC LIMIT 100');
-  out(['ok' => true, 'notes' => $s->fetchAll(), 'subs' => (int)$pdo->query('SELECT COUNT(*) FROM mf_push')->fetchColumn(), 'subsUsers' => (int)$pdo->query('SELECT COUNT(DISTINCT user_id) FROM mf_push WHERE user_id IS NOT NULL')->fetchColumn()]);
+  out(['ok' => true, 'notes' => $s->fetchAll(), 'subs' => (int)$pdo->query('SELECT COUNT(*) FROM mf_push')->fetchColumn(), 'subsUsers' => (int)$pdo->query('SELECT COUNT(DISTINCT user_id) FROM mf_push WHERE user_id IS NOT NULL')->fetchColumn(), 'newsOk' => (int)$pdo->query('SELECT COUNT(*) FROM mf_users WHERE news = 1 AND email_ok = 1')->fetchColumn(), 'mailOk' => (int)$pdo->query('SELECT COUNT(*) FROM mf_users WHERE email_ok = 1')->fetchColumn(), 'smtp' => (bool)(cfgGet($pdo, 'smtp', [])['pass'] ?? false), 'log' => $pdo->query('SELECT created, target, title, chans, n_push, n_mail, n_fail FROM mf_sendlog ORDER BY id DESC LIMIT 30')->fetchAll()]);
 }
 case 'adm_mail': {
   admAuth($pdo);

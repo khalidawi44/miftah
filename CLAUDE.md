@@ -113,3 +113,8 @@ Avant toute livraison qui touche l'interface, Claude fait relire par une équipe
 - Chaque rubrique a une ligne « à quoi ça sert » et des mots-clés (synonymes, sans accents) pour la recherche. Les sous-modes utiles ont leur propre entrée (ex. « Mélodie : sourate entière »).
 - Tout nouvel outil ou mode doit être ajouté à `HMB` avec sa description et ses mots-clés dans le même commit, sinon personne ne le trouve.
 - En haut du menu : « Mes raccourcis » (☆ pour épingler, `st.pins`) et « Ouvert récemment » (`st.rcnt`), qui suivent le compte.
+
+## 13. Messages de l'équipe et RGPD (Fabrice, 26/12/2026)
+- Admin, « Envoyer » : modèles prêts (Bienvenue, Tu nous manques, Diplôme, Concours, Nouveauté, Vendredi, Réponse) et modèles enregistrés (`adm_tpl`), {pseudo} remplacé pour chacun, aperçu par support (notification, appli, e-mail, texte SMS / WhatsApp à copier), journal `mf_sendlog`.
+- E-mail : mise en page `teamMail` (logo en tête, bouton, signature « L'équipe Miftâh », pied qui dit pourquoi on reçoit l'e-mail), lien « Ne plus recevoir » en un clic sans connexion (`a=unsub`, jeton `utok`) et en-têtes List-Unsubscribe / One-Click.
+- RGPD : à tout le monde, e-mail seulement si `news = 1` (case décochée par défaut à l'inscription ou « Nouvelles par e-mail » dans Mon compte, date et origine gardées dans `news_at`, `news_src`) ; à une personne sans accord, seulement un message de service. Pas de SMS automatique : aucun numéro gardé. Tout nouveau canal ou nouvelle donnée de contact suit ces règles et la page de confidentialité est mise à jour dans le même commit.
