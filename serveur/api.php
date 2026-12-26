@@ -107,6 +107,13 @@ try {
     $pdo->exec("CREATE TABLE IF NOT EXISTS mf_sendlog (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, target VARCHAR(40) NOT NULL, title VARCHAR(120) NOT NULL, chans VARCHAR(40) NOT NULL, n_push INT UNSIGNED NOT NULL DEFAULT 0, n_mail INT UNSIGNED NOT NULL DEFAULT 0, n_fail INT UNSIGNED NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '13')");
   }
+  if ($ver < 14) {
+    // Inscription par numéro de mobile, confirmé par un code SMS envoyé depuis le téléphone relais de Miftâh
+    $cols = array_column($pdo->query('SHOW COLUMNS FROM mf_users')->fetchAll(), 'Field');
+    if (!in_array('phone', $cols, true)) $pdo->exec("ALTER TABLE mf_users ADD phone VARCHAR(16) NULL, ADD phone_ok TINYINT NOT NULL DEFAULT 0, ADD UNIQUE KEY uq_phone (phone)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS mf_smslog (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, phone VARCHAR(16) NOT NULL, kind VARCHAR(8) NOT NULL, ok TINYINT NOT NULL DEFAULT 0, created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX (phone, created), INDEX (created)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO mf_config (k, v) VALUES ('schema', '14')");
+  }
 } catch (Throwable $e) { fail('Mise à jour de la base impossible', 503); }
 
 $a = PHP_SAPI === 'cli' ? (($argv[1] ?? '') === 'cron' ? 'pray_cron' : '') : ($_GET['a'] ?? '');
@@ -294,6 +301,45 @@ function teamMail(string $title, string $body, string $link, string $tok, string
   $xh = "List-Unsubscribe: <$unsub>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n";
   return [$t, $h, $xh];
 }
+// ---------- SMS : numéro de mobile, envoi par le téléphone relais (appli SMS Gate sur un Android avec la carte SIM de Miftâh)
+function phoneN(string $p): string {
+  $d = preg_replace('/[^\d+]/', '', $p);
+  if (str_starts_with($d, '00')) $d = '+' . substr($d, 2);
+  if (preg_match('/^0[1-9]\d{8}$/', $d)) $d = '+33' . substr($d, 1);
+  return preg_match('/^\+[1-9]\d{7,14}$/', $d) ? $d : '';
+}
+function phoneOk(PDO $pdo, string $p): bool {
+  // Par défaut : mobiles français (06, 07) seulement, car le forfait du téléphone relais ne couvre en général que la France
+  $c = cfgGet($pdo, 'sms', []); $pre = $c['pre'] ?? ['+336', '+337'];
+  foreach ($pre as $x) if ($x !== '' && str_starts_with($p, $x)) return true;
+  return false;
+}
+function phoneMask(string $p): string { return strlen($p) < 6 ? $p : substr($p, 0, 4) . str_repeat('•', max(1, strlen($p) - 6)) . substr($p, -2); }
+function smsReady(PDO $pdo): bool { $c = cfgGet($pdo, 'sms', []); return !empty($c['on']) && !empty($c['user']) && !empty($c['pass']); }
+function smsSend(PDO $pdo, string $to, string $text, string $kind): bool {
+  $c = cfgGet($pdo, 'sms', []); if (!smsReady($pdo)) return false;
+  // Garde-fous pour ne pas épuiser ni faire couper la ligne : 3 SMS par numéro et par heure, plafond par jour
+  $q = $pdo->prepare('SELECT COUNT(*) FROM mf_smslog WHERE phone = ? AND created > NOW() - INTERVAL 1 HOUR'); $q->execute([$to]); if ((int)$q->fetchColumn() >= 3) fail('Trop de SMS pour ce numéro : réessaie dans une heure', 429);
+  $day = (int)$pdo->query('SELECT COUNT(*) FROM mf_smslog WHERE created > CURDATE()')->fetchColumn(); if ($day >= (int)($c['max'] ?? 100)) fail('Les SMS sont en pause pour aujourd\'hui : réessaie demain', 503);
+  $base = rtrim((string)($c['url'] ?? '') ?: 'https://api.sms-gate.app/3rdparty/v1', '/');
+  $body = json_encode(['textMessage' => ['text' => $text], 'phoneNumbers' => [$to], 'ttl' => 1800], JSON_UNESCAPED_UNICODE); $ok = false;
+  foreach (['/messages', '/message'] as $path) {
+    $ch = curl_init($base . $path);
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_USERPWD => $c['user'] . ':' . $c['pass'], CURLOPT_HTTPHEADER => ['Content-Type: application/json']]);
+    curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    if ($code >= 200 && $code < 300) { $ok = true; break; } if ($code !== 404) break;
+  }
+  $pdo->prepare('INSERT INTO mf_smslog (phone, kind, ok) VALUES (?, ?, ?)')->execute([$to, $kind, $ok ? 1 : 0]);
+  return $ok;
+}
+// Le code part par SMS si la cible est un numéro (« tel:+33... » dans mf_codes), sinon par e-mail
+function newSmsCode(PDO $pdo, int $uid, string $kind, string $phone): bool {
+  $pdo->prepare('DELETE FROM mf_codes WHERE user_id = ? AND kind = ?')->execute([$uid, $kind]);
+  $code = (string)random_int(100000, 999999);
+  $pdo->prepare('INSERT INTO mf_codes (user_id, kind, email, ch, exp) VALUES (?, ?, ?, ?, NOW() + INTERVAL 30 MINUTE)')->execute([$uid, $kind, 'tel:' . $phone, hash('sha256', $uid . ':' . $code)]);
+  return smsSend($pdo, $phone, "Miftâh : ton code est $code. Il expire dans 30 minutes. Ne le donne à personne.\n\n@miftahcoran.fr #$code", $kind);
+}
+function regOpts(PDO $pdo): array { $sms = smsReady($pdo); $c = cfgGet($pdo, 'sms', []); return ['sms' => $sms, 'mail' => !$sms || !empty($c['mailBackup'])]; }
 function newCode(PDO $pdo, int $uid, string $kind, string $email, string $why): bool {
   $pdo->prepare('DELETE FROM mf_codes WHERE user_id = ? AND kind = ?')->execute([$uid, $kind]);
   $code = (string)random_int(100000, 999999);
@@ -347,6 +393,24 @@ case 'register': {
   if (!preg_match('/^[\p{L}\p{N}_ .\-]{3,20}$/u', $p)) fail('Nom d\'utilisateur : 3 à 20 lettres, chiffres, espace, point, tiret');
   $n = norm($p);
   foreach (BAD as $b) if (str_contains($n, $b)) fail('Ce nom d\'utilisateur n\'est pas accepté');
+  $RO = regOpts($pdo);
+  if (isset($in['phone'])) {
+    // Inscription par numéro de mobile : le compte s'active avec le code reçu par SMS
+    if (!$RO['sms']) fail('L\'inscription par SMS est en pause : réessaie un peu plus tard');
+    $ph = phoneN((string)$in['phone']); if ($ph === '') fail('Numéro de mobile invalide');
+    if (!phoneOk($pdo, $ph)) fail('Pour l\'instant, seuls les mobiles français (06, 07) reçoivent le code' . ($RO['mail'] ? ' : inscris-toi par e-mail' : ''));
+    $pw = (string)($in['pass'] ?? ''); if (mb_strlen($pw) < 8) fail('Mot de passe : 8 caractères au moins'); if (mb_strlen($pw) > 200) fail('Mot de passe trop long');
+    $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE phone = ? AND phone_ok = 1'); $c->execute([$ph]); if ($c->fetchColumn()) fail('Ce numéro a déjà un compte : utilise « Mot de passe oublié »');
+    $pdo->prepare('UPDATE mf_users SET phone = NULL WHERE phone = ? AND phone_ok = 0')->execute([$ph]);
+    try { $pdo->prepare('INSERT INTO mf_users (pseudo, pseudo_n, code_hash, phone, phone_ok) VALUES (?, ?, ?, ?, 0)')->execute([$p, $n, password_hash($pw, PASSWORD_DEFAULT), $ph]); }
+    catch (PDOException $e) { fail('Ce nom d\'utilisateur est déjà pris'); }
+    $uid = (int)$pdo->lastInsertId();
+    $sent = newSmsCode($pdo, $uid, 'verify', $ph);
+    $nb = (int)$pdo->query('SELECT COUNT(*) FROM mf_users')->fetchColumn();
+    admNotify($pdo, '🎉 Nouveau compte : ' . $p, 'Inscrit à l\'instant par SMS (compte n° ' . $nb . '). Il doit encore entrer son code.');
+    out(['ok' => true, 'verify' => true, 'pseudo' => $p, 'phone' => phoneMask($ph), 'sent' => $sent]);
+  }
+  if (!$RO['mail']) fail('L\'inscription se fait avec ton numéro de mobile');
   $em = emailN((string)($in['email'] ?? '')); if (!emailOk($em)) fail('Adresse e-mail invalide');
   $pw = (string)($in['pass'] ?? '');
   if (mb_strlen($pw) < 8) fail('Mot de passe : 8 caractères au moins');
@@ -368,18 +432,28 @@ case 'verify': {
   $s = $pdo->prepare('SELECT id, pseudo FROM mf_users WHERE pseudo_n = ?'); $s->execute([norm((string)($in['pseudo'] ?? ''))]); $u = $s->fetch();
   if (!$u) fail('Compte introuvable');
   $em = useCode($pdo, (int)$u['id'], 'verify', (string)($in['code'] ?? ''));
-  try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
-  admNotify($pdo, '✅ ' . $u['pseudo'] . ' a confirmé son e-mail', 'Son compte est actif. Tu peux voir son parcours dans Utilisateurs.');
+  if (str_starts_with($em, 'tel:')) {
+    try { $pdo->prepare('UPDATE mf_users SET phone = ?, phone_ok = 1 WHERE id = ?')->execute([substr($em, 4), $u['id']]); } catch (PDOException $e) { fail('Ce numéro a déjà un compte'); }
+    admNotify($pdo, '✅ ' . $u['pseudo'] . ' a confirmé son numéro', 'Son compte est actif. Tu peux voir son parcours dans Utilisateurs.');
+  } else {
+    try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
+    admNotify($pdo, '✅ ' . $u['pseudo'] . ' a confirmé son e-mail', 'Son compte est actif. Tu peux voir son parcours dans Utilisateurs.');
+  }
   out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'], !isset($in['rem']) || !empty($in['rem']))]);
 }
 case 'resend': {
   limit($pdo, 'resend', 4, 3600);
-  $s = $pdo->prepare('SELECT id, email, email_ok FROM mf_users WHERE pseudo_n = ?'); $s->execute([norm((string)($in['pseudo'] ?? ''))]); $u = $s->fetch();
+  $s = $pdo->prepare('SELECT id, email, email_ok, phone, phone_ok FROM mf_users WHERE pseudo_n = ?'); $s->execute([norm((string)($in['pseudo'] ?? ''))]); $u = $s->fetch();
+  if ($u && $u['phone'] && !(int)$u['phone_ok']) out(['ok' => true, 'sent' => newSmsCode($pdo, (int)$u['id'], 'verify', $u['phone']), 'phone' => phoneMask($u['phone'])]);
   if (!$u || !$u['email'] || (int)$u['email_ok']) fail('Rien à confirmer pour ce compte');
   out(['ok' => true, 'sent' => newCode($pdo, (int)$u['id'], 'verify', $u['email'], 'confirmer ton adresse e-mail'), 'email' => emailMask($u['email'])]);
 }
 case 'forgot': {
   limit($pdo, 'forgot', 5, 3600);
+  if (isset($in['phone'])) { $ph = phoneN((string)$in['phone']); if ($ph === '') fail('Numéro de mobile invalide');
+    $s = $pdo->prepare('SELECT id FROM mf_users WHERE phone = ? AND phone_ok = 1'); $s->execute([$ph]); $id = $s->fetchColumn();
+    if ($id && smsReady($pdo)) newSmsCode($pdo, (int)$id, 'reset', $ph);
+    out(['ok' => true]); }
   $em = emailN((string)($in['email'] ?? '')); if (!emailOk($em)) fail('Adresse e-mail invalide');
   $s = $pdo->prepare('SELECT id FROM mf_users WHERE email = ? AND email_ok = 1'); $s->execute([$em]); $id = $s->fetchColumn();
   if ($id) newCode($pdo, (int)$id, 'reset', $em, 'choisir un nouveau mot de passe');
@@ -387,7 +461,9 @@ case 'forgot': {
 }
 case 'reset': {
   limit($pdo, 'reset', 15, 900);
-  $em = emailN((string)($in['email'] ?? '')); $s = $pdo->prepare('SELECT id, pseudo FROM mf_users WHERE email = ? AND email_ok = 1'); $s->execute([$em]); $u = $s->fetch();
+  if (isset($in['phone'])) { $s = $pdo->prepare('SELECT id, pseudo FROM mf_users WHERE phone = ? AND phone_ok = 1'); $s->execute([phoneN((string)$in['phone'])]); }
+  else { $em = emailN((string)($in['email'] ?? '')); $s = $pdo->prepare('SELECT id, pseudo FROM mf_users WHERE email = ? AND email_ok = 1'); $s->execute([$em]); }
+  $u = $s->fetch();
   if (!$u) fail('Code incorrect');
   $np = (string)($in['pass'] ?? ''); if (mb_strlen($np) < 8) fail('Nouveau mot de passe : 8 caractères au moins');
   useCode($pdo, (int)$u['id'], 'reset', (string)($in['code'] ?? ''));
@@ -407,16 +483,35 @@ case 'email_verify': {
   try { $pdo->prepare('UPDATE mf_users SET email = ?, email_ok = 1 WHERE id = ?')->execute([$em, $u['id']]); } catch (PDOException $e) { fail('Cette adresse e-mail a déjà un compte'); }
   out(['ok' => true, 'email' => emailMask($em)]);
 }
+case 'phone_set': {
+  limit($pdo, 'phset', 5, 3600); $u = auth($pdo);
+  if (!smsReady($pdo)) fail('Les SMS sont en pause : réessaie plus tard');
+  $ph = phoneN((string)($in['phone'] ?? '')); if ($ph === '') fail('Numéro de mobile invalide'); if (!phoneOk($pdo, $ph)) fail('Pour l\'instant, seuls les mobiles français (06, 07) reçoivent le code');
+  $c = $pdo->prepare('SELECT 1 FROM mf_users WHERE phone = ? AND phone_ok = 1 AND id <> ?'); $c->execute([$ph, $u['id']]); if ($c->fetchColumn()) fail('Ce numéro a déjà un compte');
+  out(['ok' => true, 'sent' => newSmsCode($pdo, (int)$u['id'], 'phone', $ph), 'phone' => phoneMask($ph)]);
+}
+case 'phone_verify': {
+  limit($pdo, 'phver', 20, 900); $u = auth($pdo);
+  $t = useCode($pdo, (int)$u['id'], 'phone', (string)($in['code'] ?? '')); if (!str_starts_with($t, 'tel:')) fail('Code incorrect');
+  try { $pdo->prepare('UPDATE mf_users SET phone = ?, phone_ok = 1 WHERE id = ?')->execute([substr($t, 4), $u['id']]); } catch (PDOException $e) { fail('Ce numéro a déjà un compte'); }
+  out(['ok' => true, 'phone' => phoneMask(substr($t, 4))]);
+}
+case 'phone_del': {
+  $u = auth($pdo); $pdo->prepare('UPDATE mf_users SET phone = NULL, phone_ok = 0 WHERE id = ?')->execute([$u['id']]); out(['ok' => true]);
+}
+case 'reg_opts': out(['ok' => true] + regOpts($pdo));
 case 'login': {
   limit($pdo, 'login', 10, 900);
   $n = norm((string)($in['pseudo'] ?? ''));
   $pw = (string)($in['pass'] ?? $in['code'] ?? '');
-  $s = $pdo->prepare('SELECT id, pseudo, code_hash, email, email_ok FROM mf_users WHERE pseudo_n = ? OR (email = ? AND email_ok = 1)'); $s->execute([$n, emailN((string)($in['pseudo'] ?? ''))]);
+  $ph = phoneN((string)($in['pseudo'] ?? ''));
+  $s = $pdo->prepare('SELECT id, pseudo, code_hash, email, email_ok, phone, phone_ok FROM mf_users WHERE pseudo_n = ? OR (email = ? AND email_ok = 1) OR phone = ?'); $s->execute([$n, emailN((string)($in['pseudo'] ?? '')), $ph !== '' ? $ph : '-']);
   $u = $s->fetch();
   // Les premiers comptes avaient un code de 12 caractères : on l'accepte aussi sans majuscules ni espaces
   $ok = $u && (password_verify($pw, $u['code_hash']) || password_verify(strtolower(preg_replace('/[^a-z0-9]/i', '', $pw)), $u['code_hash']));
   if (!$ok) fail('Nom d\'utilisateur ou mot de passe incorrect', 403);
-  if ($u['email'] && !(int)$u['email_ok']) { out(['ok' => false, 'verify' => true, 'pseudo' => $u['pseudo'], 'email' => emailMask($u['email']), 'err' => 'Confirme d\'abord ton adresse e-mail avec le code reçu']); }
+  if ($u['phone'] && !(int)$u['phone_ok'] && !(int)$u['email_ok']) { out(['ok' => false, 'verify' => true, 'pseudo' => $u['pseudo'], 'phone' => phoneMask($u['phone']), 'err' => 'Confirme d\'abord ton numéro avec le code reçu par SMS']); }
+  if ($u['email'] && !(int)$u['email_ok'] && !(int)$u['phone_ok']) { out(['ok' => false, 'verify' => true, 'pseudo' => $u['pseudo'], 'email' => emailMask($u['email']), 'err' => 'Confirme d\'abord ton adresse e-mail avec le code reçu']); }
   out(['ok' => true, 'pseudo' => $u['pseudo'], 'token' => newToken($pdo, (int)$u['id'], !isset($in['rem']) || !empty($in['rem']))]);
 }
 case 'pass': {
@@ -432,10 +527,10 @@ case 'me': {
   $u = auth($pdo);
   $pdo->prepare('UPDATE mf_users SET seen = NOW() WHERE id = ?')->execute([$u['id']]);
   $pdo->prepare('INSERT IGNORE INTO mf_days (user_id, d) VALUES (?, CURDATE())')->execute([$u['id']]);
-  $av = $pdo->prepare('SELECT av, title, email, email_ok, news FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
+  $av = $pdo->prepare('SELECT av, title, email, email_ok, news, phone, phone_ok FROM mf_users WHERE id = ?'); $av->execute([$u['id']]); $avr = $av->fetch();
   $s = $pdo->prepare('SELECT state, updated FROM mf_progress WHERE user_id = ?'); $s->execute([$u['id']]);
   $r = $s->fetch();
-  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'email' => $avr['email'] && (int)$avr['email_ok'] ? emailMask($avr['email']) : '', 'news' => (int)$avr['news'], 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
+  out(['ok' => true, 'pseudo' => $u['pseudo'], 'av' => (string)$avr['av'], 'title' => (string)$avr['title'], 'email' => $avr['email'] && (int)$avr['email_ok'] ? emailMask($avr['email']) : '', 'news' => (int)$avr['news'], 'phone' => $avr['phone'] && (int)$avr['phone_ok'] ? phoneMask($avr['phone']) : '', 'smsOn' => smsReady($pdo), 'updated' => $r ? (int)$r['updated'] : 0, 'state' => $r ? json_decode($r['state'], true) : null]);
 }
 case 'save': {
   limit($pdo, 'save', 120, 3600);
@@ -991,6 +1086,18 @@ case 'adm_mail': {
     cfgSet($pdo, 'smtp', $new); }
   if (!empty($in['test'])) { $to = emailN((string)$in['test']); if (!emailOk($to)) fail('Adresse de test invalide'); [$t, $h] = codeMail('123456', 'tester l\'envoi des e-mails'); out(['ok' => true, 'sent' => sendMail($pdo, $to, 'Test Miftâh', $t, $h)]); }
   $c = cfgGet($pdo, 'smtp', []); out(['ok' => true, 'smtp' => ['host' => $c['host'] ?? 'smtp.hostinger.com', 'port' => $c['port'] ?? 465, 'user' => $c['user'] ?? '', 'hasPass' => !empty($c['pass'])], 'verified' => (int)$pdo->query('SELECT COUNT(*) FROM mf_users WHERE email_ok = 1')->fetchColumn()]);
+}
+case 'adm_sms': {
+  admAuth($pdo); $old = cfgGet($pdo, 'sms', []);
+  if (isset($in['sms'])) { $c = (array)$in['sms'];
+    $url = trim((string)($c['url'] ?? '')); if ($url !== '' && !preg_match('~^https://[^\s"<>]{4,200}$~', $url)) fail('Adresse du serveur : https://…');
+    $pre = array_values(array_filter(array_map(fn($x) => preg_replace('/[^\d+]/', '', (string)$x), (array)($c['pre'] ?? ['+336', '+337'])), fn($x) => preg_match('/^\+\d{1,6}$/', $x)));
+    cfgSet($pdo, 'sms', ['on' => !empty($c['on']), 'url' => $url, 'user' => trim((string)($c['user'] ?? '')), 'pass' => (string)($c['pass'] ?? '') !== '' ? (string)$c['pass'] : (string)($old['pass'] ?? ''), 'max' => max(5, min(1000, (int)($c['max'] ?? 100))), 'mailBackup' => !empty($c['mailBackup']), 'pre' => $pre ?: ['+336', '+337']]); }
+  if (!empty($in['test'])) { $ph = phoneN((string)$in['test']); if ($ph === '') fail('Numéro de test invalide'); if (!smsReady($pdo)) fail('Active les SMS et renseigne l\'identifiant et le mot de passe');
+    out(['ok' => true, 'sent' => smsSend($pdo, $ph, 'Miftâh : test du téléphone relais réussi.', 'test')]); }
+  $c = cfgGet($pdo, 'sms', []);
+  out(['ok' => true, 'sms' => ['on' => !empty($c['on']), 'url' => $c['url'] ?? '', 'user' => $c['user'] ?? '', 'hasPass' => !empty($c['pass']), 'max' => (int)($c['max'] ?? 100), 'mailBackup' => !empty($c['mailBackup']), 'pre' => $c['pre'] ?? ['+336', '+337']],
+    'today' => (int)$pdo->query('SELECT COUNT(*) FROM mf_smslog WHERE created > CURDATE()')->fetchColumn(), 'fails' => (int)$pdo->query('SELECT COUNT(*) FROM mf_smslog WHERE created > CURDATE() AND ok = 0')->fetchColumn(), 'phones' => (int)$pdo->query('SELECT COUNT(*) FROM mf_users WHERE phone_ok = 1')->fetchColumn()]);
 }
 case 'adm_contests': {
   admAuth($pdo);
